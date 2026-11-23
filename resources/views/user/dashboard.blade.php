@@ -803,7 +803,7 @@
                                             <div class="col-12 col-md-6 col-lg-3">
                                                 <div class="card custom-card qcard">
                                                     <div class="qcard-media">
-                                                        <span class="qcard-tag">Intermediate</span>
+                                                        <span class="qcard-tag">Skilled</span>
                                                         <img loading="lazy" decoding="async" src="{{ asset(($cardImages[1] ?? 'images/SavySipper.png')) }}" class="card-img-top questionnaire-image" alt="Savy Sip">
                                                     </div>
                                                     <div class="qcard-body">
@@ -823,7 +823,7 @@
                                             <div class="col-12 col-md-6 col-lg-3">
                                                 <div class="card custom-card qcard">
                                                     <div class="qcard-media">
-                                                        <span class="qcard-tag">Connoisseur</span>
+                                                        <span class="qcard-tag">Master</span>
                                                         <img loading="lazy" decoding="async" src="{{ asset(($cardImages[2] ?? 'images/CorkMaster.jpeg')) }}" class="card-img-top questionnaire-image" alt="Cork Master">
                                                     </div>
                                                     <div class="qcard-body">

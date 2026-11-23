@@ -499,7 +499,7 @@
                 <div class="image-card open-questionnaire-modal"
                     data-questionnaire-id="2">
 
-                    <span class="qcard-tag">Intermediate</span>
+                    <span class="qcard-tag">Skilled</span>
 
                     <img decoding="async" src="{{ asset('images/Wineglasses.jpg') }}"
                         class="img-fluid" alt="Savvy Sip">
@@ -518,7 +518,7 @@
                 <div class="image-card open-questionnaire-modal"
                     data-questionnaire-id="3">
 
-                    <span class="qcard-tag">Connoisseur</span>
+                    <span class="qcard-tag">Master</span>
 
                     <img decoding="async" src="{{ asset('images/questionnaire2.jpg') }}"
                         class="img-fluid" alt="Cork Master">
