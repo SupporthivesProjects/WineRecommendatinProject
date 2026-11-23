@@ -292,6 +292,24 @@
             background-color: rgba(0, 0, 0, 0.78);
         }
 
+        /* Level label on each image (same look as the dashboard questionnaire cards) */
+        .questionnaire-grid .qcard-tag {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            z-index: 3;
+            padding: 5px 9px;
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid #7b1e3a;
+            color: #7b1e3a;
+            font-size: 0.7rem;
+            font-weight: 600;
+            line-height: 1;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            pointer-events: none;
+        }
+
         .questionnaire-grid .overlay-text h4 {
             font-size: 1.15rem;
             padding: 0 12px;
@@ -461,6 +479,8 @@
                 <div class="image-card open-questionnaire-modal"
                     data-questionnaire-id="1">
 
+                    <span class="qcard-tag">Beginner</span>
+
                     <img decoding="async" src="{{ asset('images/FirstSipTwo.jpg') }}"
                         class="img-fluid" alt="First Sip">
 
@@ -479,6 +499,8 @@
                 <div class="image-card open-questionnaire-modal"
                     data-questionnaire-id="2">
 
+                    <span class="qcard-tag">Intermediate</span>
+
                     <img decoding="async" src="{{ asset('images/Wineglasses.jpg') }}"
                         class="img-fluid" alt="Savvy Sip">
 
@@ -495,6 +517,8 @@
                 <!-- CORK MASTER -->
                 <div class="image-card open-questionnaire-modal"
                     data-questionnaire-id="3">
+
+                    <span class="qcard-tag">Connoisseur</span>
 
                     <img decoding="async" src="{{ asset('images/questionnaire2.jpg') }}"
                         class="img-fluid" alt="Cork Master">
@@ -513,6 +537,8 @@
                 <!-- QUICK POUR -->
                 <div class="image-card open-questionnaire-modal"
                     data-questionnaire-id="4">
+
+                    <span class="qcard-tag">Quick</span>
 
                     <img decoding="async" src="{{ asset('images/questionnaire3.jpg') }}"
                         class="img-fluid" alt="Quick Pour">
