@@ -44,5 +44,27 @@ class Handler extends ExceptionHandler
         $this->reportable(function (Throwable $e) {
             //
         });
+
+        // A login page left open longer than the session lifetime has a stale
+        // CSRF token. Instead of the 419 "Page Expired" screen, send the user
+        // back to a fresh login page (on logout they are already signed out).
+        // Laravel turns TokenMismatchException into a 419 HttpException first.
+        $this->renderable(function (\Symfony\Component\HttpKernel\Exception\HttpException $e, $request) {
+            if ($e->getStatusCode() !== 419 || $request->expectsJson()) {
+                return null;
+            }
+
+            if ($request->is('login')) {
+                return redirect()->route('login')
+                    ->withInput($request->only('email'))
+                    ->withErrors(['email' => 'Your session expired. Please log in again.']);
+            }
+
+            if ($request->is('logout')) {
+                return redirect()->route('login');
+            }
+
+            return null;
+        });
     }
 }
