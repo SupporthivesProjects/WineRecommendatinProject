@@ -2,101 +2,69 @@
 
 @section('admindashboardcontent')
     @push('styles')
-       
+        @include('partials.store-analytics.styles')
     @endpush
 
-    <!-- Products Section -->
     <div class="main-content app-content">
         <div class="container-fluid">
             <!-- Start::page-header -->
             <div class="d-md-flex d-block align-items-center justify-content-between page-header-breadcrumb">
                 <div>
-                    <h2 class="main-content-title fs-24 mb-1">Welcome To Manager Stores</h2>
+                    <h2 class="main-content-title fs-24 mb-1">Store Analytics</h2>
                     <ol class="breadcrumb mb-0">
-                        <li class="breadcrumb-item"><a href="javascript:void(0)">Home</a></li>
-                        <li class="breadcrumb-item active" aria-current="page">Manager Stores</li>
+                        <li class="breadcrumb-item"><a href="{{ route('main-manager.dashboard') }}">Home</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Analytics</li>
                     </ol>
                 </div>
-                <div class="d-flex">
-                    <a href="{{ route('main-manager.dashboard') }}" class="btn btn-wave btn-secondary my-2 btn-icon-text">
-                        <i class="fe fe-arrow-left me-2"></i> Back to dashboard
-                    </a>
-                </div>
+                <form method="GET" action="{{ route('main-manager.analytics') }}" class="d-flex align-items-center my-2">
+                    <label for="store_id" class="me-2 fw-semibold">Select Store:</label>
+                    <select name="store_id" id="store_id" class="form-select form-select-sm w-auto text-dark bg-white border" onchange="this.form.submit()">
+                        <option value="">Choose a store</option>
+                        @foreach ($managerStores as $managerStore)
+                            <option value="{{ $managerStore->id }}" @selected($selectedStore?->id === $managerStore->id)>
+                                {{ trim($managerStore->store_name) ?: 'Unnamed Store' }}
+                            </option>
+                        @endforeach
+                    </select>
+                </form>
             </div>
             <!-- End::page-header -->
-            <!-- Start::row -->
-            <div class="row">
-                <div class="col-xl-12">
-                    <div class="card custom-card">
-                        <div class="card-body">
 
-                        @if (Auth::id()==13 && Auth::user()->first_name=="sherlock" && Auth::user()->last_name=="holmes") 
-                            <div class="main-content app-content">
-                                <div class="container-fluid">
+            @if (session('error'))
+                <div class="alert alert-danger">{{ session('error') }}</div>
+            @endif
 
-                                    <div class="alert alert-warning">
-                                        Analytics is enabled for your store.
-                                    </div>
-
-                                </div>
-                            </div>
-                        @else
-                            @if($analyticsEnabled==1)
-                                <div class="main-content">
-                                    <div class="container-fluid">
-                                        <div class="alert alert-warning">
-                                            Analytics is enabled.
-                                        </div>
-                                    </div>
-                                </div>
-                            @else
-                                <div class="main-content">
-                                    <div class="container-fluid">
-                                        <div class="alert alert-warning">
-                                            Analytics is disabled.
-                                        </div>
-                                    </div>
-                                </div>
-                            @endif
-                        @endif
-
-
-                        <!-- @if($analyticsEnabled)
-                            <div class="main-content app-content">
-                                <div class="container-fluid">
-
-                                    <div class="alert alert-warning">
-                                        Analytics is enabled for your store.
-                                    </div>
-
-                                </div>
-                            </div>
-
-                        @else
-
-                            <div class="main-content app-content">
-                                <div class="container-fluid">
-
-                                    <div class="alert alert-warning">
-                                        Analytics is not enabled for your store.
-                                    </div>
-
-                                </div>
-                            </div>
-
-                        @endif     -->
-                        
-
-
+            <div class="card custom-card">
+                <div class="card-body">
+                    @if ($managerStores->isEmpty())
+                        <div class="alert alert-warning mb-0">No stores are assigned to you yet.</div>
+                    @elseif (!$selectedStore)
+                        <div class="alert alert-info mb-0">Please select a store to view its analytics.</div>
+                    @elseif (empty($sections))
+                        <div class="alert alert-warning mb-0">Analytics is not enabled for this store.</div>
+                    @else
+                        <div class="row">
+                            @include('partials.store-analytics.filters', [
+                                'filterParams' => ['store_id' => $selectedStore->id],
+                                'exportUrl' => route('main-manager.analytics.export', ['storeId' => $selectedStore->id] + request()->only('range', 'from', 'to')),
+                            ])
+                            @foreach ($sections as $section)
+                                @include('partials.store-analytics.' . $section)
+                            @endforeach
                         </div>
-                    </div>
+                    @endif
                 </div>
             </div>
-            <!-- End::row -->
         </div>
     </div>
-    <!-- End::Products Section -->
 @endsection
 
-@push('scripts')
-@endpush
+@if (!empty($sections))
+    @push('scripts')
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1"></script>
+        @foreach ($sections as $section)
+            @include('partials.store-analytics.' . $section . '-scripts')
+        @endforeach
+        @include('partials.store-analytics.toggle-script')
+    @endpush
+@endif

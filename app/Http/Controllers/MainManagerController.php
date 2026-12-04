@@ -7,6 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Store;
 use App\Models\Product;
+use App\Exports\AnalyticsExport;
+use App\Services\StoreAnalytics;
+use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
@@ -326,36 +329,65 @@ class MainManagerController extends Controller
         ]);
     }
 
-    public function MainManagerAnalytics()
+    /**
+     * Analytics for one selected store of this main manager. Only the sections
+     * the admin switched on for that store are loaded and shown.
+     */
+    public function MainManagerAnalytics(Request $request)
     {
-        $managerId = Auth::id();
+        $this->validateAnalyticsFilters($request);
 
-        // Find Analytics feature
-        $analyticsFeature = DB::table('features')
-            ->where('key', 'analytics')
-            ->first();
+        $managerStores = Store::where('manager_id', Auth::id())->orderBy('store_name')->get();
+        $selectedStore = null;
+        $sections = [];
+        $analytics = [];
 
-        $analyticsEnabled = false;
+        if ($request->filled('store_id')) {
+            $selectedStore = $managerStores->firstWhere('id', (int) $request->input('store_id'));
 
-        if ($analyticsFeature) {
+            if (!$selectedStore) {
+                return redirect()->route('main-manager.analytics')->with('error', 'Invalid store selected.');
+            }
 
-            $storeIds = DB::table('stores')
-                ->where('manager_id', $managerId)
-                ->pluck('id');
-
-            $analyticsEnabled = DB::table('store_parent_features')
-                ->whereIn('store_id', $storeIds)
-                ->where('feature_id', $analyticsFeature->id)
-                ->where('enabled', 1)
-                ->exists();
+            $sections = StoreAnalytics::enabledSections($selectedStore);
+            $analytics = StoreAnalytics::load($selectedStore, $request->input('range', 'all'), $sections);
         }
 
         return view('mainManager.analytics', [
-            'analyticsEnabled' => $analyticsEnabled,
-        ]);
+            'managerStores' => $managerStores,
+            'selectedStore' => $selectedStore,
+            'sections' => $sections,
+        ] + $analytics);
     }
 
-    
+    public function exportAnalytics(Request $request, $storeId)
+    {
+        $this->validateAnalyticsFilters($request);
 
+        $store = Store::where('id', $storeId)
+            ->where('manager_id', Auth::id())
+            ->firstOrFail();
 
+        $sections = StoreAnalytics::enabledSections($store);
+        abort_if(empty($sections), 403, 'Analytics is not enabled for this store.');
+
+        return Excel::download(
+            AnalyticsExport::fromData(
+                StoreAnalytics::loadOrFail($store, $request->input('range', 'all'), $sections)
+            ),
+            'Store Analytics Report.xlsx'
+        );
+    }
+
+    private function validateAnalyticsFilters(Request $request): void
+    {
+        $validator = Validator::make($request->query(), [
+            'store_id' => 'nullable|integer',
+            'range' => 'nullable|in:all,today,7days,30days,month,year,custom',
+            'from' => 'nullable|date_format:Y-m-d',
+            'to' => 'nullable|date_format:Y-m-d',
+        ]);
+
+        abort_if($validator->fails(), 404);
+    }
 }

@@ -30,96 +30,43 @@ class DashboardSummarySheet implements FromArray, WithTitle
     {
         $rows = [];
 
-        /*
-        |--------------------------------------------------------------------------
-        | Store Summary
-        |--------------------------------------------------------------------------
-        */
+        // A block is null when its analytics section is switched off
+        if ($this->analyticsSummary !== null) {
+            $this->addBlock($rows, 'STORE SUMMARY', [
+                ['Total Revenue', $this->analyticsSummary['total_revenue'] ?? 0],
+                ['Total Bottles Sold', $this->analyticsSummary['total_bottles'] ?? 0],
+                ['Total Orders', $this->analyticsSummary['total_orders'] ?? 0],
+                ['Average Order Value', $this->analyticsSummary['avg_order_value'] ?? 0],
+            ]);
+        }
 
-        $rows[] = ['STORE SUMMARY'];
-        $rows[] = ['Metric', 'Value'];
+        if ($this->questionnaireStats !== null) {
+            $this->addBlock($rows, 'QUESTIONNAIRE SUMMARY', [
+                ['Completed Questionnaires', $this->questionnaireStats['completed'] ?? 0],
+                ['Most Popular Questionnaire', $this->questionnaireStats['popular_template'] ?? '-'],
+                ['Responses', $this->questionnaireStats['popular_template_count'] ?? 0],
+            ]);
+        }
 
-        $rows[] = [
-            'Total Revenue',
-            $this->analyticsSummary['total_revenue'] ?? 0
-        ];
-
-        $rows[] = [
-            'Total Bottles Sold',
-            $this->analyticsSummary['total_bottles'] ?? 0
-        ];
-
-        $rows[] = [
-            'Total Orders',
-            $this->analyticsSummary['total_orders'] ?? 0
-        ];
-
-        $rows[] = [
-            'Average Order Value',
-            $this->analyticsSummary['avg_order_value'] ?? 0
-        ];
-
-        /*
-        |--------------------------------------------------------------------------
-        | Spacer
-        |--------------------------------------------------------------------------
-        */
-
-        $rows[] = [];
-        $rows[] = [];
-
-        /*
-        |--------------------------------------------------------------------------
-        | Questionnaire Summary
-        |--------------------------------------------------------------------------
-        */
-
-        $rows[] = ['QUESTIONNAIRE SUMMARY'];
-        $rows[] = ['Metric', 'Value'];
-
-        $rows[] = [
-            'Completed Questionnaires',
-            $this->questionnaireStats['completed'] ?? 0
-        ];
-
-        $rows[] = [
-            'Most Popular Questionnaire',
-            $this->questionnaireStats['popular_template'] ?? '-'
-        ];
-
-        $rows[] = [
-            'Responses',
-            $this->questionnaireStats['popular_template_count'] ?? 0
-        ];
-
-        /*
-        |--------------------------------------------------------------------------
-        | Spacer
-        |--------------------------------------------------------------------------
-        */
-
-        $rows[] = [];
-        $rows[] = [];
-
-        /*
-        |--------------------------------------------------------------------------
-        | Budget Insights
-        |--------------------------------------------------------------------------
-        */
-
-        $rows[] = ['BUDGET INSIGHTS'];
-        $rows[] = ['Metric', 'Value'];
-
-        $rows[] = [
-            'Average Budget',
-            $this->budgetStats['average_budget'] ?? 0
-        ];
-
-        $rows[] = [
-            'Premium Customers (%)',
-            $this->budgetStats['premium_percent'] ?? 0
-        ];
+        if ($this->budgetStats !== null) {
+            $this->addBlock($rows, 'BUDGET INSIGHTS', [
+                ['Average Budget', $this->budgetStats['average_budget'] ?? 0],
+                ['Premium Customers (%)', $this->budgetStats['premium_percent'] ?? 0],
+            ]);
+        }
 
         return $rows;
+    }
+
+    private function addBlock(array &$rows, string $title, array $metrics): void
+    {
+        if (count($rows)) {
+            $rows[] = [];
+            $rows[] = [];
+        }
+
+        $rows[] = [$title];
+        $rows[] = ['Metric', 'Value'];
+        array_push($rows, ...$metrics);
     }
 }

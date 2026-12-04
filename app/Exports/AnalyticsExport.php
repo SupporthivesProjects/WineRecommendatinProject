@@ -94,9 +94,42 @@ class AnalyticsExport implements WithMultipleSheets
         $this->promotionList = $promotionList;
     }
 
+    /**
+     * Build the report from StoreAnalytics data. Values that are missing
+     * (sections that are switched off) are left out of the report.
+     */
+    public static function fromData(array $data): self
+    {
+        return new self(
+            $data['analyticsSummary'] ?? null,
+            $data['questionnaireStats'] ?? null,
+            $data['budgetStats'] ?? null,
+            $data['questionnaireUsage'] ?? null,
+            $data['wineTypePreferences'] ?? null,
+            $data['countryPreferences'] ?? null,
+            $data['budgetDistribution'] ?? null,
+            $data['occasionPreferences'] ?? null,
+            $data['tastePreferences'] ?? null,
+            $data['topVarieties'] ?? null,
+            $data['occasionBudgetPreferences'] ?? null,
+            $data['topSellingWines'] ?? null,
+            $data['revenueTrend'] ?? null,
+            $data['wineTypeDistribution'] ?? null,
+            $data['countryDistribution'] ?? null,
+            $data['priceBandAnalytics'] ?? null,
+            $data['domesticImportedSplit'] ?? null,
+            $data['averageBottleValueTrend'] ?? null,
+            $data['slowMovingWines'] ?? null,
+            $data['lowStockWines'] ?? null,
+            $data['highStockLowMovement'] ?? null,
+            $data['reorderAttentionList'] ?? null,
+            $data['promotionList'] ?? null
+        );
+    }
+
     public function sheets(): array
     {
-        return [
+        $sheets = [
 
             new DashboardSummarySheet(
                 $this->analyticsSummary,
@@ -134,5 +167,8 @@ class AnalyticsExport implements WithMultipleSheets
             )
 
         ];
+
+        // Leave out sheets whose sections are all switched off
+        return array_values(array_filter($sheets, fn ($sheet) => count($sheet->array()) > 0));
     }
 }

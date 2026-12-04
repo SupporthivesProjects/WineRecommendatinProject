@@ -517,6 +517,7 @@ Route::middleware(['auth', 'main.manager'])->group(function () {
     Route::get('/main-manager/dashboard', [MainManagerController::class, 'dashboard'])->name('main-manager.dashboard');
     Route::get('/main-manager/stores', [MainManagerController::class, 'MainManagerAllStores'])->name('main-manager.allStores');
     Route::get('/main-manager/analytics', [MainManagerController::class, 'MainManagerAnalytics'])->name('main-manager.analytics');
+    Route::get('/main-manager/analytics/{storeId}/export', [MainManagerController::class, 'exportAnalytics'])->whereNumber('storeId')->name('main-manager.analytics.export');
     Route::get('/manager/store-details/{storeId}', [MainManagerController::class, 'getStoreDetails'])->name('manager.store.details');
 });
 

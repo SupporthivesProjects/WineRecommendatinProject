@@ -217,6 +217,7 @@ class StoreAnalyticsController extends Controller
                 SELECT MAX(s2.id)
                 FROM store_manager_uploads s2
                 WHERE s2.product_name = s1.product_name
+                AND s2.store_manager_id = s1.store_manager_id
             )')
             ->where('s1.stock', '>', 0)
             ->where('s1.stock', '<=', $threshold)
@@ -258,6 +259,7 @@ class StoreAnalyticsController extends Controller
                 SELECT MAX(s2.id)
                 FROM store_manager_uploads s2
                 WHERE s2.product_name = s1.product_name
+                AND s2.store_manager_id = s1.store_manager_id
             )')
             ->get();
     
@@ -462,6 +464,7 @@ class StoreAnalyticsController extends Controller
                 FROM store_manager_uploads s2
                 WHERE s2.product_name =
                 s1.product_name
+                AND s2.store_manager_id = s1.store_manager_id
             )
         ")
         ->get()

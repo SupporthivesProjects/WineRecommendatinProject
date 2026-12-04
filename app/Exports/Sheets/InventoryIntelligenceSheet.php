@@ -81,6 +81,11 @@ class InventoryIntelligenceSheet implements FromArray, WithTitle
 
     private function addSection(&$rows, $title, $headers, $collection, $fields)
     {
+        // Section switched off
+        if ($collection === null) {
+            return;
+        }
+
         if (count($rows)) {
             $rows[] = [];
             $rows[] = [];
