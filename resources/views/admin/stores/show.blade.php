@@ -317,8 +317,24 @@
                 <!-- Main manager details -->
                 <div class="bg-white overflow-hidden shadow-sm rounded p-4 mb-4">
                     <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h3 class="h5 text-dark">Store Parent</h3>
+                        <h3 class="h5 text-dark">Store Parents</h3>
+                        @if ($availableParents->isNotEmpty())
+                            <form action="{{ route('admin.stores.parents.add', $store) }}" method="POST" class="d-flex gap-2">
+                                @csrf
+                                <select name="user_id" class="form-select form-select-sm w-auto" aria-label="Store parent to add" required>
+                                    <option value="">Choose a store parent</option>
+                                    @foreach ($availableParents as $availableParent)
+                                        <option value="{{ $availableParent->id }}">{{ $availableParent->first_name }} {{ $availableParent->last_name }}</option>
+                                    @endforeach
+                                </select>
+                                <button type="submit" class="btn btn-primary btn-sm">Add</button>
+                            </form>
+                        @endif
                     </div>
+
+                    @if (session('parent_message'))
+                        <div class="alert alert-success">{{ session('parent_message') }}</div>
+                    @endif
 
                     <div class="table-responsive">
                         <table class="table table-bordered table-striped">
@@ -332,39 +348,39 @@
                                 </tr>
                             </thead>
                             <tbody>
-                            @if ($store->manager)
+                            @forelse ($store->parents as $parent)
                                 <tr>
-                                    <td>{{ $store->manager->first_name }} {{ $store->manager->last_name }}</td>
-                                    <td>{{ $store->manager->email }}</td>
-                                    <td>{{ ucfirst($store->manager->role) }}</td>
+                                    <td>{{ $parent->first_name }} {{ $parent->last_name }}</td>
+                                    <td>{{ $parent->email }}</td>
+                                    <td>Store Parent</td>
                                     <td>
-                                        <span class="badge {{ $store->manager->status === 'active' ? 'bg-success' : 'bg-danger' }}">
-                                            {{ ucfirst($store->manager->status) }}
+                                        <span class="badge {{ $parent->status === 'active' ? 'bg-success' : 'bg-danger' }}">
+                                            {{ ucfirst($parent->status) }}
                                         </span>
                                     </td>
                                     <td>
                                         <div class="btn-group flex gap-2">
-                                            <a href="{{ route('admin.users.edit', $store->manager) }}" class="btn btn-info btn-sm">
+                                            <a href="{{ route('admin.users.edit', $parent) }}" class="btn btn-info btn-sm">
                                                 <i class="bi bi-pencil"></i>
                                             </a>
-                                            {{-- Deletes the store's parent manager (this row), not a store user --}}
-                                            <form action="{{ route('admin.users.destroy', $store->manager) }}" method="POST" class="d-inline">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Are you sure?')">
-                                                        <i class="bi bi-trash"></i>
-                                                    </button>
-                                                </form>
+                                            {{-- Removes them from this store only; the account stays --}}
+                                            <form action="{{ route('admin.stores.parents.remove', [$store, $parent]) }}" method="POST" class="d-inline">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Remove this store parent from this store? Their account is kept.')">
+                                                    Remove
+                                                </button>
+                                            </form>
                                         </div>
                                     </td>
                                 </tr>
-                                @else
+                            @empty
                                 <tr>
                                     <td colspan="5" class="text-center text-muted">
-                                        No manager assigned to this store.
+                                        No store parent assigned to this store.
                                     </td>
                                 </tr>
-                                @endif
+                            @endforelse
                             </tbody>
                         </table>
                     </div>
@@ -1573,6 +1589,14 @@
         }
     </script>
     @include('partials.store-analytics.toggle-script')
+    @if (session('parent_message'))
+        <script>
+            // Back to the tab where the store parent was changed
+            document.addEventListener('DOMContentLoaded', function () {
+                bootstrap.Tab.getOrCreateInstance(document.querySelector('[data-bs-target="#users"]')).show();
+            });
+        </script>
+    @endif
     @endpush
 
 

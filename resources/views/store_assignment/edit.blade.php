@@ -19,7 +19,7 @@
             <!-- Start::page-header -->
             <div class="d-md-flex d-block align-items-center justify-content-between page-header-breadcrumb">
                 <div>
-                    <h2 class="main-content-title fs-24 mb-1">Welcome To Manager Stores Board</h2>
+                    <h2 class="main-content-title fs-24 mb-1">Stores of {{ $manager->first_name }} {{ $manager->last_name }}</h2>
                     <ol class="breadcrumb mb-0">
                         <li class="breadcrumb-item"><a href="javascript:void(0)">Home</a></li>
                         <li class="breadcrumb-item active" aria-current="page">Manager</li>
@@ -44,7 +44,7 @@
                                 </div>
                             </div>
                             <div class="card-body">
-                            <form method="POST" action="{{ route('admin.assign.stores.update', $manager->id) }}">
+                            <form method="POST" action="{{ route('admin.assign.stores.update', $manager->id) }}" id="assignStoresForm">
                                 @csrf
 
                                 <table class="table table-bordered mt-3">
@@ -55,6 +55,7 @@
                                             <th>Address</th>
                                             <th>Email</th>
                                             <th>Contact</th>
+                                            <th>Other Store Parents</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -68,10 +69,11 @@
                                                 <td>{{ $store->address }}</td>
                                                 <td>{{ $store->email }}</td>
                                                 <td>{{ $store->contact_number }}</td>
+                                                <td>{{ $store->parents->where('id', '!=', $manager->id)->map->getName()->implode(', ') ?: '—' }}</td>
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="5">No stores available.</td>
+                                                <td colspan="6">No stores available.</td>
                                             </tr>
                                         @endforelse
                                     </tbody>
@@ -94,6 +96,23 @@
 @endsection
 
 @push('scripts')
-   
+    <script>
+        // The table keeps only the rows of the current page or search in the form,
+        // so the ticked stores on the other pages are added before it is sent
+        $('#assignStoresForm').on('submit', function () {
+            const form = this;
+            const table = $(form).find('table');
+
+            if (!$.fn.DataTable || !$.fn.DataTable.isDataTable(table)) {
+                return;
+            }
+
+            table.DataTable().$('input[name="store_ids[]"]:checked').each(function () {
+                if (!form.contains(this)) {
+                    $('<input type="hidden" name="store_ids[]">').val(this.value).appendTo(form);
+                }
+            });
+        });
+    </script>
 @endpush
 

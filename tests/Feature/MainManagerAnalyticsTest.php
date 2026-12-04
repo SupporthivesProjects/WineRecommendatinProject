@@ -74,6 +74,7 @@ class MainManagerAnalyticsTest extends TestCase
         }
 
         (require database_path('migrations/2026_12_04_100000_add_analytics_section_features.php'))->up();
+        (require database_path('migrations/2026_12_05_100000_create_store_parents_table.php'))->up();
     }
 
     private function switchOn(int $storeId, string $key): void
@@ -132,5 +133,36 @@ class MainManagerAnalyticsTest extends TestCase
 
         $this->get('/main-manager/analytics?store_id=1')->assertRedirect(route('home'));
         $this->get('/main-manager/analytics/1/export')->assertRedirect(route('home'));
+    }
+
+    public function test_a_store_can_have_several_parents_with_the_same_access(): void
+    {
+        $this->switchOn(1, 'analytics_admin');
+        $this->actingAs(User::find(200))->get('/main-manager/analytics?store_id=1')->assertRedirect();
+
+        // Assigning store 1 to parent 200 keeps parent 100
+        $this->actingAs(User::find(400))->post('/admin/assign-stores/200', ['store_ids' => [1, 3]])->assertRedirect();
+        $this->assertEqualsCanonicalizing([100, 200], Store::find(1)->parents->pluck('id')->all());
+
+        foreach ([100, 200] as $parentId) {
+            $this->actingAs(User::find($parentId))->get('/main-manager/analytics?store_id=1')->assertOk()->assertSee('adminAnalyticsSection');
+        }
+
+        // Removing one parent leaves the other, and keeps the account
+        $this->actingAs(User::find(400))->delete('/admin/stores/1/parents/100')->assertRedirect();
+        $this->assertSame([200], Store::find(1)->parents->pluck('id')->all());
+        $this->assertNotNull(User::find(100));
+        $this->actingAs(User::find(100))->get('/main-manager/analytics?store_id=1')->assertRedirect();
+    }
+
+    public function test_only_main_managers_can_be_store_parents(): void
+    {
+        $this->actingAs(User::find(400));
+
+        $this->post('/admin/stores/1/parents', ['user_id' => 300])->assertNotFound();
+        $this->post('/admin/assign-stores/300', ['store_ids' => [1]])->assertNotFound();
+        $this->post('/admin/stores/1/parents', ['user_id' => 200])->assertRedirect();
+
+        $this->assertCount(2, Store::find(1)->parents);
     }
 }

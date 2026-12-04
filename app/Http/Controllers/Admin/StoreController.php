@@ -168,7 +168,13 @@ class StoreController extends Controller
     {
         $range = request('range', 'all');
 
-        $store->load('users', 'manager');
+        $store->load('users', 'parents');
+
+        $availableParents = User::where('role', 'main_manager')
+            ->where('status', 'active')
+            ->whereNotIn('id', $store->parents->pluck('id'))
+            ->orderBy('first_name')
+            ->get();
 
         $activeProducts = $store->products()
             ->wherePivot('status', 'active')
@@ -297,7 +303,8 @@ class StoreController extends Controller
                 'features',
                 'apiUploads',
                 'invoiceData',
-                'checkoutProducts'
+                'checkoutProducts',
+                'availableParents'
             ) + $analytics
         );
     }

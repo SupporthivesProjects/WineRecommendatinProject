@@ -295,8 +295,8 @@
                                                 <div class="card border-0 shadow-sm">
                                                     <div class="card-body">
                                                         <h5 class="mb-3">Account Information</h5>
-                                                        <p class="mb-2"><strong>Manager ID:</strong>
-                                                            {{ $store->manager_id }}</p>
+                                                        <p class="mb-2"><strong>Store Parents:</strong>
+                                                            {{ $store->parents->map->getName()->implode(', ') }}</p>
                                                         <p class="mb-2"><strong>Created At:</strong>
                                                             {{ $store->created_at->format('F d, Y') }}</p>
                                                         <p class="mb-2"><strong>Last Updated:</strong>

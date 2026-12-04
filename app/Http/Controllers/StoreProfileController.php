@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Store;
-use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 
@@ -21,10 +20,10 @@ class StoreProfileController extends Controller
 
             // get store and manager
             $store = Store::findOrFail($user->store_id);
-            $manager = User::find($store->manager_id); // null until a store parent is assigned
+            $parents = $store->parents;
 
             // pass both to view
-            return view('user.storeprofile', compact('store', 'manager'));
+            return view('user.storeprofile', compact('store', 'parents'));
 
         } catch (\Throwable $e) {
             Log::error('Error fetching store/manager for storeprofile: ' . $e->getMessage(), [

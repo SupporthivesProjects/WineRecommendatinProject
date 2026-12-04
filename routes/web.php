@@ -276,6 +276,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/assign-stores/{manager}', [StoreAssignmentController::class, 'edit'])->name('assign.stores');
     Route::post('/assign-stores/{manager}', [StoreAssignmentController::class, 'update'])->name('assign.stores.update');
 
+    // Store parents of one store
+    Route::post('/stores/{store}/parents', [StoreAssignmentController::class, 'addParent'])->name('stores.parents.add');
+    Route::delete('/stores/{store}/parents/{user}', [StoreAssignmentController::class, 'removeParent'])->name('stores.parents.remove');
+
     // Add cheese 
     Route::post('/stores/{store}/cheese/add',[StoreController::class, 'addCheese'])->name('stores.cheese.add');
     //edit cheese status

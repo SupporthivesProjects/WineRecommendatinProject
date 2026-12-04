@@ -30,7 +30,7 @@ class MainManagerController extends Controller
     public function approveContactNumber($storeId)
     {
         // Only for the manager's own stores
-        $store = Store::where('manager_id', Auth::id())->findOrFail($storeId);
+        $store = Store::forParent(Auth::id())->findOrFail($storeId);
 
         if ($store->new_contact_number && $store->contact_status == 'pending') {
             $store->contact_number = $store->new_contact_number;
@@ -95,7 +95,7 @@ class MainManagerController extends Controller
         $managerId = Auth::id();
 
         // 1. All stores under this manager
-        $storeIds = Store::where('manager_id', $managerId)->pluck('id');
+        $storeIds = Store::forParent($managerId)->pluck('id');
 
         // 2. Check if a specific store is selected
         $selectedStoreId = $request->input('store_id');
@@ -219,7 +219,7 @@ class MainManagerController extends Controller
         }
 
         // Dropdown Options: Store list
-        $managerStores = Store::where('manager_id', $managerId)->get();
+        $managerStores = Store::forParent($managerId)->get();
 
         return view('mainManager.dashboard', [
             'managerId' => $managerId,
@@ -246,7 +246,7 @@ class MainManagerController extends Controller
         $managerId = Auth::id();
 
         // Fetch stores for this manager with required fields only
-        $stores = Store::where('manager_id', $managerId)
+        $stores = Store::forParent($managerId)
             ->select('id', 'store_name', 'contact_number', 'email', 'business_type', 'address1', 'address2' , 'new_contact_number', 'contact_status')
             ->get();
 
@@ -258,7 +258,7 @@ class MainManagerController extends Controller
         $managerId = Auth::id();
 
         $store = Store::where('id', $storeId)
-            ->where('manager_id', $managerId)
+            ->forParent($managerId)
             ->firstOrFail();
 
 
@@ -318,7 +318,7 @@ class MainManagerController extends Controller
 
 
         return view('mainManager.store_details', [
-            'store' => $store,
+            'store' => $store->load('parents'),
             'products' => $products,
             'featuredProducts' => $featuredProducts,
             'salesData' => $salesData,
@@ -334,7 +334,7 @@ class MainManagerController extends Controller
     {
         $this->validateAnalyticsFilters($request);
 
-        $managerStores = Store::where('manager_id', Auth::id())->orderBy('store_name')->get();
+        $managerStores = Store::forParent(Auth::id())->orderBy('store_name')->get();
         $selectedStore = null;
         $sections = [];
         $analytics = [];
@@ -362,7 +362,7 @@ class MainManagerController extends Controller
         $this->validateAnalyticsFilters($request);
 
         $store = Store::where('id', $storeId)
-            ->where('manager_id', Auth::id())
+            ->forParent(Auth::id())
             ->firstOrFail();
 
         $sections = StoreAnalytics::enabledSections($store);

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use App\Models\CheeseProduct;
 use App\Models\Feature;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 
 class Store extends Model
 {
@@ -99,9 +100,16 @@ class Store extends Model
     }
 
 
-    public function manager()
+    /** The store parents (main managers); a store can have several. */
+    public function parents()
     {
-        return $this->belongsTo(User::class, 'manager_id');
+        return $this->belongsToMany(User::class, 'store_parents')->withTimestamps();
+    }
+
+    /** Only the stores this store parent looks after. */
+    public function scopeForParent($query, $userId)
+    {
+        return $query->whereIn('stores.id', DB::table('store_parents')->where('user_id', $userId)->select('store_id'));
     }
 
     /** States with their own wine prices (products.retail_price_maharashtra / retail_price_kolkata) */

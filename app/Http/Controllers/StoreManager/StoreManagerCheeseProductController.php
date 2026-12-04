@@ -8,6 +8,7 @@ use App\Models\Store;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class StoreManagerCheeseProductController extends Controller
 {
@@ -146,7 +147,7 @@ class StoreManagerCheeseProductController extends Controller
                 'featured' => 'required|boolean'
             ]);
 
-            $store = Store::where('manager_id', Auth::id())->firstOrFail();
+            $store = Store::findOrFail(Auth::user()->store_id);
             $productId = $request->input('product_id');
             $featured = $request->input('featured');
 

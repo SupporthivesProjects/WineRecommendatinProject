@@ -65,6 +65,7 @@ class AccessRulesTest extends TestCase
             DB::table('users')->insert(['id' => $id, 'first_name' => 'A', 'last_name' => 'B', 'email' => "$id@example.test", 'password' => 'x', 'role' => $role]);
         }
         DB::table('stores')->insert(['id' => 1, 'store_name' => 'S', 'manager_id' => 4, 'contact_number' => '1', 'new_contact_number' => '2', 'contact_status' => 'pending']);
+        (require database_path('migrations/2026_12_05_100000_create_store_parents_table.php'))->up();
         DB::table('subadmin_features')->insert(['id' => 1, 'feature_key' => 'users']);
 
         Route::middleware(['web', 'auth'])->get('/__access/page', fn () => 'page');

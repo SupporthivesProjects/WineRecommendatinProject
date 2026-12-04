@@ -42,10 +42,12 @@ class AppServiceProvider extends ServiceProvider
                 // Existing contact request notification
                 $managerId = Auth::id();
 
-                $pendingRequests = Store::where('manager_id', $managerId)
-                    ->where('contact_status', 'pending')
-                    ->whereNotNull('new_contact_number')
-                    ->count();
+                if (Auth::user()->role === 'main_manager') {
+                    $pendingRequests = Store::forParent($managerId)
+                        ->where('contact_status', 'pending')
+                        ->whereNotNull('new_contact_number')
+                        ->count();
+                }
 
                 // Popup enquiry notification - ADMIN ONLY
                 if (Auth::user()->role === 'admin') {

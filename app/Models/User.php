@@ -84,6 +84,12 @@ class User extends Authenticatable
         return $this->belongsTo(Store::class);
     }
 
+    /** Stores a store parent (main manager) looks after. */
+    public function parentStores()
+    {
+        return $this->belongsToMany(Store::class, 'store_parents')->withTimestamps();
+    }
+
     /**
      * Check if the user is an admin.
      *
