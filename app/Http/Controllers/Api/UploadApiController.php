@@ -10,6 +10,7 @@ use App\Models\ProductStock;
 use App\Services\T3ApiService;
 use App\Models\User;
 use App\Models\Store;
+use App\Models\StoreManagerUpload;
 
 
 class UploadApiController extends Controller
@@ -91,6 +92,9 @@ class UploadApiController extends Controller
         
             'uploads.*.product_created_time' => 'nullable',
             'uploads.*.product_modified_time' => 'nullable',
+
+            // Sale date; today when missing
+            'uploads.*.date' => 'nullable',
         ]);
 
         foreach ($data['uploads'] as $upload) {
@@ -119,9 +123,9 @@ class UploadApiController extends Controller
                 'store_manager_name' => $upload['store_manager_name'],
                 'store_manager_id'   => $upload['store_manager_id'],
             
-                'invoice_no'         => $upload['invoice_no'] ?? null,
-                'customer_name'      => $upload['customer_name'] ?? null,
-                'customer_mobile'    => $upload['customer_mobile'] ?? null,
+                'invoice_no'         => $upload['invoice_no'] ?? '',
+                'customer_name'      => $upload['customer_name'] ?? '',
+                'customer_mobile'    => $upload['customer_mobile'] ?? '',
             
                 'product_name'       => $upload['product_name'],
             
@@ -130,7 +134,7 @@ class UploadApiController extends Controller
                 'product_category'   => $upload['product_category'] ?? null,
                 'product_sub_category' => $upload['product_sub_category'] ?? null,
             
-                'product_price'      => $upload['product_price'] ?? null,
+                'product_price'      => $upload['product_price'] ?? 0,
             
                 'size'               => $upload['size'] ?? null,
                 'packsize'           => $upload['packsize'] ?? null,
@@ -146,7 +150,7 @@ class UploadApiController extends Controller
                 'product_modified_time' =>
                     $upload['product_modified_time'] ?? null,
 
-                'date' => $upload['date'] ?? now()->format('Y-m-d'),
+                'date' => StoreManagerUpload::parseSaleDate($upload['date'] ?? null) ?? now()->format('Y-m-d'),
             
                 'type' => 'API',
             
@@ -157,7 +161,7 @@ class UploadApiController extends Controller
     
 
         $checkoutRows = [];
-        foreach ($data['uploads'] as $upload) {
+        foreach (array_values($data['uploads']) as $index => $upload) {
 
             $checkoutRows[] = [
 
@@ -181,7 +185,8 @@ class UploadApiController extends Controller
                         ? $upload['qty']
                         : 1,
 
-                'created_at' => now(),
+                // A sale for today keeps the current time
+                'created_at' => $rows[$index]['date'] === now()->format('Y-m-d') ? now() : $rows[$index]['date'],
 
                 'updated_at' => now()
             ];
@@ -193,8 +198,14 @@ class UploadApiController extends Controller
         // DB::table('checkout_items')
         // ->insert($checkoutRows);
 
-        DB::table($uploadsTable)->insert($rows);
-        DB::table($checkoutItemsTable)->insert($checkoutRows);
+        // Each sale is linked to its upload, so later edits reach analytics too
+        DB::transaction(function () use ($uploadsTable, $checkoutItemsTable, $rows, $checkoutRows) {
+            foreach ($rows as $index => $row) {
+                DB::table($checkoutItemsTable)->insert($checkoutRows[$index] + [
+                    'store_manager_upload_id' => DB::table($uploadsTable)->insertGetId($row),
+                ]);
+            }
+        });
     
         return response()->json([
             'status' => true,

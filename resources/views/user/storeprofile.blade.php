@@ -143,9 +143,13 @@
                                 <div class="card border-0 shadow-sm">
                                     <div class="card-body">
                                         <h5 class="mb-3">Store Parent</h5>
+                                        @if ($manager)
                                         <p class="mb-2"><strong>Manager Name:</strong> {{ $manager->first_name. " ". $manager->last_name }}</p>
                                         <p class="mb-2"><strong>Contact :</strong> {{ $manager->mobile }}</p>
                                         <p class="mb-2"><strong>Email :</strong> {{ $manager->email }}</p>
+                                        @else
+                                        <p class="mb-2">No store parent assigned yet.</p>
+                                        @endif
                                     </div>
                                 </div>
                             </div>

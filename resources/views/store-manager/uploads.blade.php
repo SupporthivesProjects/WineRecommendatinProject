@@ -225,6 +225,10 @@
                 </div>
                 @endif
 
+        @if (session('error') || $errors->any())
+            <div class="alert alert-danger mt-3">{{ session('error') ?: implode(' ', $errors->all()) }}</div>
+        @endif
+
         @if(session('success'))
             <div class="alert alert-success mt-3">
                 {{ session('success') }}

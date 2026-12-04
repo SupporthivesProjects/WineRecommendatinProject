@@ -47,12 +47,29 @@ class CartTest extends TestCase
             $table->id();
             $table->string('wine_name')->nullable();
             $table->string('image1')->nullable();
+            $table->decimal('retail_price', 10, 2)->nullable();
+            $table->decimal('retail_price_kolkata', 10, 2)->nullable();
             $table->softDeletes();
             $table->timestamps();
         });
 
+        Schema::create('stores', function (Blueprint $table) {
+            $table->id();
+            $table->string('store_name');
+            $table->string('state')->nullable();
+            $table->softDeletes();
+            $table->timestamps();
+        });
+        DB::table('stores')->insert(['id' => 1, 'store_name' => 'Store 1', 'state' => 'West Bengal']);
+
         foreach (range(1, 8) as $id) {
-            DB::table('products')->insert(['id' => $id, 'wine_name' => "Wine $id", 'image1' => "products/$id.jpg"]);
+            DB::table('products')->insert([
+                'id' => $id,
+                'wine_name' => "Wine $id",
+                'image1' => "products/$id.jpg",
+                'retail_price' => 900,
+                'retail_price_kolkata' => $id === 8 ? 0 : 500,
+            ]);
         }
 
         (require database_path('migrations/2026_11_04_100000_create_session_carts_table.php'))->up();
@@ -158,5 +175,16 @@ class CartTest extends TestCase
     {
         $this->add(999)->assertNotFound()->assertJson(['success' => false]);
         $this->assertSame([], session('cart', []));
+    }
+
+    public function test_price_and_name_come_from_the_database_not_the_browser(): void
+    {
+        $this->add(1, ['product_price' => 1, 'product_name' => 'Changed'])->assertOk();
+        $this->add(8, ['product_price' => 1])->assertOk();
+
+        $this->assertSame('Wine 1', session('cart')[0]['name']);
+        $this->assertEquals(500, session('cart')[0]['retail_price']);
+        // No price in this store (NA)
+        $this->assertEquals(0, session('cart')[1]['retail_price']);
     }
 }

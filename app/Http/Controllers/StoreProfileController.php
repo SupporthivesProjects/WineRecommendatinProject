@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\Store;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class StoreProfileController extends Controller
 {
@@ -20,7 +21,7 @@ class StoreProfileController extends Controller
 
             // get store and manager
             $store = Store::findOrFail($user->store_id);
-            $manager = User::findOrFail($store->manager_id);
+            $manager = User::find($store->manager_id); // null until a store parent is assigned
 
             // pass both to view
             return view('user.storeprofile', compact('store', 'manager'));

@@ -15,6 +15,8 @@ class CheckoutItem extends Model
         'price',
         'quantity',
         'store_manager_upload_id',
+        // Uploaded sales keep their own sale date
+        'created_at',
     ];
 
 

@@ -110,7 +110,7 @@
                                                 <i class="bi bi-info-circle ms-1"
                                                 data-bs-toggle="tooltip"
                                                 data-bs-placement="top"
-                                                title="Average value of an order. Calculated as Total Revenue ÷ Total Orders.">
+                                                title="Average value of a kiosk order. Uploaded sales are not part of an order, so they are not included.">
                                                 </i>
                                             </span>
 

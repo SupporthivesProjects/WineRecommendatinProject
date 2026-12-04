@@ -145,6 +145,8 @@ class UserController extends Controller
      */
     public function edit(User $user)
     {
+        $this->protectAdminAccounts($user);
+
         $stores = Store::where('status', 'active')->get();
         return view('admin.users.edit', compact('user', 'stores'));
     }
@@ -154,6 +156,8 @@ class UserController extends Controller
      */
     public function update(Request $request, User $user)
     {
+        $this->protectAdminAccounts($user, $request->input('role'));
+
         $validator = Validator::make($request->all(), [
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
@@ -204,6 +208,8 @@ class UserController extends Controller
      */
     public function destroy(User $user)
     {
+        $this->protectAdminAccounts($user);
+
         $user->delete();
 
         return redirect()->route('admin.users.index')
@@ -215,6 +221,8 @@ class UserController extends Controller
      */
     public function toggleStatus(User $user)
     {
+        $this->protectAdminAccounts($user);
+
         $user->status = $user->status === 'active' ? 'inactive' : 'active';
         $user->save();
         
@@ -238,8 +246,19 @@ class UserController extends Controller
         return view('admin.users.loginhistory', compact('users'));
     }
 
+    /**
+     * Sub-admins may manage other users, but not admin accounts, and they may
+     * not turn anyone (including themselves) into an admin.
+     */
+    private function protectAdminAccounts(User $user, $newRole = null): void
+    {
+        $adminRoles = ['admin', 'sub_admin'];
 
-    
-
-
+        abort_if(
+            auth()->user()->role === 'sub_admin'
+                && (in_array($user->role, $adminRoles) || in_array($newRole, $adminRoles)),
+            403,
+            'Only a full admin can manage admin accounts.'
+        );
+    }
 }

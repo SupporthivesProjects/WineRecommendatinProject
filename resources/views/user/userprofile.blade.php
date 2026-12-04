@@ -161,9 +161,9 @@
                                     <div class="card-body">
                                         <h5 class="mb-3">Account Information</h5>
                                         <p class="mb-2"><strong>Member since:</strong>
-                                            {{ $user->created_at->format('F d, Y') }}</p>
+                                            {{ $user->created_at?->format('F d, Y') ?? '—' }}</p>
                                         <p class="mb-2"><strong>Last updated:</strong>
-                                            {{ $user->updated_at->format('F d, Y h:i A') }}</p>
+                                            {{ $user->updated_at?->format('F d, Y h:i A') ?? '—' }}</p>
 
                                     </div>
                                 </div>

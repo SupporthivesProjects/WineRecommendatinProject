@@ -29,7 +29,8 @@ class MainManagerController extends Controller
 
     public function approveContactNumber($storeId)
     {
-        $store = Store::findOrFail($storeId);
+        // Only for the manager's own stores
+        $store = Store::where('manager_id', Auth::id())->findOrFail($storeId);
 
         if ($store->new_contact_number && $store->contact_status == 'pending') {
             $store->contact_number = $store->new_contact_number;
@@ -65,10 +66,10 @@ class MainManagerController extends Controller
                 ->withInput();
         }
 
-        // Check for duplicate user by email (since email has a UNIQUE constraint)
-        if (User::where('email', $request->email)->exists()) {
+        // Email and mobile are unique in the database, deleted users included
+        if (User::withTrashed()->where(fn ($query) => $query->where('email', $request->email)->orWhere('mobile', $request->mobile))->exists()) {
             return redirect()->back()
-                ->withErrors(['duplicate' => 'A user with this email already exists.'])
+                ->withErrors(['duplicate' => 'This email or mobile number is already used, possibly by a deleted user.'])
                 ->withInput();
         }
 
@@ -285,13 +286,9 @@ class MainManagerController extends Controller
         $featuredProducts = $featuredProducts->map($withStorePrice);
 
 
-        $userIds = User::where('store_id', $storeId)
-            ->where('role', 'user')
-            ->pluck('id')
-            ->toArray();
-
         $sales = DB::table('cart_checkouts')
-            ->whereIn('store_manager_id', $userIds)
+            ->where('store_id', $storeId)
+            ->orderByDesc('created_at')
             ->get(['products', 'created_at']);
 
 

@@ -27,10 +27,7 @@ class StoreAnalyticsController extends Controller
 
     public static function getStoreSummary($storeManagerId, $range = 'all')
     {
-        $query = CheckoutItem::where(
-            'store_manager_id',
-            $storeManagerId
-        );
+        $query = CheckoutItem::whereIn('store_manager_id', (array) $storeManagerId);
     
         self::applyDateFilter(
             $query,
@@ -48,8 +45,14 @@ class StoreAnalyticsController extends Controller
             ->distinct('checkout_id')
             ->count('checkout_id');
     
+        // Uploaded sales belong to no order, so they are left out of the average
+        $orderRevenue = (clone $query)
+            ->whereNotNull('checkout_id')
+            ->selectRaw('SUM(price * quantity) as revenue')
+            ->value('revenue');
+
         $avgOrderValue = $totalOrders > 0
-            ? round(($totalRevenue ?? 0) / $totalOrders, 2)
+            ? round(($orderRevenue ?? 0) / $totalOrders, 2)
             : 0;
     
         \Log::info([
@@ -70,10 +73,7 @@ class StoreAnalyticsController extends Controller
 
     public static function getTopSellingWines($storeManagerId,$range = 'all',$limit = 5)
     {
-        $query = CheckoutItem::where(
-            'store_manager_id',
-            $storeManagerId
-        );
+        $query = CheckoutItem::whereIn('store_manager_id', (array) $storeManagerId);
     
         self::applyDateFilter(
             $query,
@@ -93,10 +93,7 @@ class StoreAnalyticsController extends Controller
 
     public static function getRevenueTrend($storeManagerId,$range = 'all')
     {
-        $query = CheckoutItem::where(
-            'store_manager_id',
-            $storeManagerId
-        );
+        $query = CheckoutItem::whereIn('store_manager_id', (array) $storeManagerId);
     
         self::applyDateFilter(
             $query,
@@ -125,7 +122,7 @@ class StoreAnalyticsController extends Controller
     {
         $query = CheckoutItem::query()
             ->join('products', 'checkout_items.product_id', '=', 'products.id')
-            ->where('checkout_items.store_manager_id', $storeManagerId);
+            ->whereIn('checkout_items.store_manager_id', (array) $storeManagerId);
     
         self::applyDateFilter(
             $query,
@@ -152,10 +149,7 @@ class StoreAnalyticsController extends Controller
                 '=',
                 'products.id'
             )
-            ->where(
-                'checkout_items.store_manager_id',
-                $storeManagerId
-            );
+            ->whereIn('checkout_items.store_manager_id', (array) $storeManagerId);
     
         self::applyDateFilter(
             $query,
@@ -181,10 +175,7 @@ class StoreAnalyticsController extends Controller
 
     public static function getSlowMovingWines($storeManagerId,$range = 'all',$limit = 10)
     {
-        $query = CheckoutItem::where(
-            'store_manager_id',
-            $storeManagerId
-        );
+        $query = CheckoutItem::whereIn('store_manager_id', (array) $storeManagerId);
     
         self::applyDateFilter(
             $query,
@@ -209,16 +200,8 @@ class StoreAnalyticsController extends Controller
                 's1.product_name',
                 's1.stock'
             )
-            ->where(
-                's1.store_manager_id',
-                $storeManagerId
-            )
-            ->whereRaw('s1.id = (
-                SELECT MAX(s2.id)
-                FROM store_manager_uploads s2
-                WHERE s2.product_name = s1.product_name
-                AND s2.store_manager_id = s1.store_manager_id
-            )')
+            ->whereIn('s1.store_manager_id', (array) $storeManagerId)
+            ->whereRaw(self::latestUploadSql($storeManagerId), array_values((array) $storeManagerId))
             ->where('s1.stock', '>', 0)
             ->where('s1.stock', '<=', $threshold)
             ->orderBy('s1.stock')
@@ -227,10 +210,7 @@ class StoreAnalyticsController extends Controller
 
     public static function getHighStockLowMovement($storeManagerId,$range = 'all')
     {
-        $salesQuery = CheckoutItem::where(
-            'store_manager_id',
-            $storeManagerId
-        );
+        $salesQuery = CheckoutItem::whereIn('store_manager_id', (array) $storeManagerId);
     
         self::applyDateFilter(
             $salesQuery,
@@ -251,16 +231,8 @@ class StoreAnalyticsController extends Controller
                 's1.product_name',
                 's1.stock'
             )
-            ->where(
-                's1.store_manager_id',
-                $storeManagerId
-            )
-            ->whereRaw('s1.id = (
-                SELECT MAX(s2.id)
-                FROM store_manager_uploads s2
-                WHERE s2.product_name = s1.product_name
-                AND s2.store_manager_id = s1.store_manager_id
-            )')
+            ->whereIn('s1.store_manager_id', (array) $storeManagerId)
+            ->whereRaw(self::latestUploadSql($storeManagerId), array_values((array) $storeManagerId))
             ->get();
     
         return $latestStocks
@@ -288,10 +260,7 @@ class StoreAnalyticsController extends Controller
 
     public static function getPriceBandAnalytics($storeManagerId,$range = 'all')
     {
-        $query = CheckoutItem::where(
-            'store_manager_id',
-            $storeManagerId
-        );
+        $query = CheckoutItem::whereIn('store_manager_id', (array) $storeManagerId);
     
         self::applyDateFilter(
             $query,
@@ -357,10 +326,7 @@ class StoreAnalyticsController extends Controller
             '=',
             'products.id'
         )
-        ->where(
-            'checkout_items.store_manager_id',
-            $storeManagerId
-        );
+        ->whereIn('checkout_items.store_manager_id', (array) $storeManagerId);
     
         self::applyDateFilter(
             $query,
@@ -399,10 +365,7 @@ class StoreAnalyticsController extends Controller
 
     public static function getAverageBottleValueTrend($storeManagerId,$range = 'all')
     {
-        $query = CheckoutItem::where(
-            'store_manager_id',
-            $storeManagerId
-        );
+        $query = CheckoutItem::whereIn('store_manager_id', (array) $storeManagerId);
     
         self::applyDateFilter(
             $query,
@@ -425,10 +388,7 @@ class StoreAnalyticsController extends Controller
 
     public static function getReorderAttentionList($storeManagerId,$range = 'all')
     {
-        $salesQuery = CheckoutItem::where(
-            'store_manager_id',
-            $storeManagerId
-        );
+        $salesQuery = CheckoutItem::whereIn('store_manager_id', (array) $storeManagerId);
     
         self::applyDateFilter(
             $salesQuery,
@@ -453,20 +413,8 @@ class StoreAnalyticsController extends Controller
             's1.product_name',
             's1.stock'
         )
-        ->where(
-            's1.store_manager_id',
-            $storeManagerId
-        )
-        ->whereRaw("
-            s1.id =
-            (
-                SELECT MAX(s2.id)
-                FROM store_manager_uploads s2
-                WHERE s2.product_name =
-                s1.product_name
-                AND s2.store_manager_id = s1.store_manager_id
-            )
-        ")
+        ->whereIn('s1.store_manager_id', (array) $storeManagerId)
+        ->whereRaw(self::latestUploadSql($storeManagerId), array_values((array) $storeManagerId))
         ->get()
         ->map(function($wine) use ($sales){
     
@@ -493,6 +441,19 @@ class StoreAnalyticsController extends Controller
             $storeManagerId,
             $range
         );
+    }
+
+    /** Keeps only the newest upload of each wine, across the given store managers. */
+    private static function latestUploadSql($storeManagerId): string
+    {
+        $placeholders = implode(',', array_fill(0, count((array) $storeManagerId), '?'));
+
+        return "s1.id = (
+            SELECT MAX(s2.id)
+            FROM store_manager_uploads s2
+            WHERE s2.product_name = s1.product_name
+            AND s2.store_manager_id IN ({$placeholders})
+        )";
     }
 
     private static function applyDateFilter($query, $range)

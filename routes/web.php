@@ -547,7 +547,7 @@ Route::post('/store/update-contact', [StoreProfileController::class, 'updateCont
 // Main Manager - Approve Contact Number
 Route::post('/manager/store/approve-contact/{storeId}', [MainManagerController::class, 'approveContactNumber'])
     ->name('manager.approve.contact')
-    ->middleware('auth');
+    ->middleware(['auth', 'main.manager']);
 
 //get notification on header
 Route::middleware(['auth'])->group(function () {

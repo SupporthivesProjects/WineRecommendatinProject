@@ -51,6 +51,11 @@ class EnforceLoginExpiry
             return $next($request);
         }
 
+        // Deactivated by an admin: signed out on the next request, not only refused at login
+        if ($guard->user()->status === 'inactive') {
+            return $this->signOut($request, $next);
+        }
+
         $expiresAt = (int) ($request->session()->get(self::SESSION_KEY) ?: $request->cookie(self::COOKIE_NAME));
 
         if (! $expiresAt && ! $guard->viaRemember()) {
@@ -60,15 +65,20 @@ class EnforceLoginExpiry
 
         if (! $expiresAt || now()->getTimestamp() >= $expiresAt) {
             // Expired, or a remember-me cookie without a known login time.
-            $guard->logoutCurrentDevice();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-            Cookie::expire(self::COOKIE_NAME);
-
-            return $next($request);
+            return $this->signOut($request, $next);
         }
 
         $request->session()->put(self::SESSION_KEY, $expiresAt);
+
+        return $next($request);
+    }
+
+    private function signOut(Request $request, Closure $next): Response
+    {
+        Auth::guard('web')->logoutCurrentDevice();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        Cookie::expire(self::COOKIE_NAME);
 
         return $next($request);
     }

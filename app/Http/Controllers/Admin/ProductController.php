@@ -479,8 +479,9 @@ class ProductController extends Controller
             $header = array_map('trim', $header);
 
             $importedCount = 0;
+            $skippedCount = 0;
 
-            DB::transaction(function () use ($handle, $header, &$importedCount) {
+            DB::transaction(function () use ($handle, $header, &$importedCount, &$skippedCount) {
 
                 // Lock the sequence row for the entire import
                 $sequence = DB::table('twid_sequences')
@@ -510,6 +511,15 @@ class ProductController extends Controller
                     }
 
                     $data = array_combine($header, $row);
+
+                    // A row from the downloaded file whose wine is still here would only duplicate it
+                    if (!empty($data['twid']) && DB::table('products')
+                        ->where('twid', trim($data['twid']))
+                        ->where('wine_name', trim($data['wine_name'] ?? ''))
+                        ->exists()) {
+                        $skippedCount++;
+                        continue;
+                    }
 
                     // Remove database-generated fields
                     unset($data['id'], $data['twid']);
@@ -557,6 +567,7 @@ class ProductController extends Controller
             return back()->with(
                 'success',
                 $importedCount . ' products imported successfully.'
+                    . ($skippedCount ? " {$skippedCount} skipped because they already exist." : '')
             );
 
         } catch (\Exception $e) {
@@ -582,7 +593,7 @@ class ProductController extends Controller
                 'stores.id as store_id',
                 DB::raw('DATE(store_manager_uploads.created_at) as invoice_date'),
                 DB::raw('COUNT(store_manager_uploads.id) as total_invoices'),
-                DB::raw('SUM(store_manager_uploads.product_price) as total_amount')
+                DB::raw('SUM(store_manager_uploads.product_price * COALESCE(NULLIF(store_manager_uploads.qty, 0), 1)) as total_amount')
             )
             ->groupBy(
                 'stores.store_name',
@@ -726,21 +737,56 @@ class ProductController extends Controller
 
     public function CheeseuploadCSV(Request $request)
     {
+        $request->validate([
+            'csv_file' => 'required|file|mimes:csv,txt',
+        ]);
+
         try {
 
-            $file = $request->file('csv_file');
-            $handle = fopen($file->getRealPath(), "r");
+            $handle = fopen($request->file('csv_file')->getRealPath(), "r");
+            $header = array_map('trim', fgetcsv($handle) ?: []);
+            $imported = 0;
+            $skipped = 0;
 
-            $header = fgetcsv($handle);
+            // All rows or none
+            DB::transaction(function () use ($handle, $header, &$imported, &$skipped) {
+                while (($row = fgetcsv($handle)) !== false) {
+                    if (trim(implode('', $row)) === '') {
+                        continue;
+                    }
 
-            while (($row = fgetcsv($handle)) !== false) {
-                $data = array_combine($header, $row);
-                DB::table('cheese_products')->insert($data);
-            }
+                    if (count($header) !== count($row)) {
+                        throw new \Exception('CSV row has a different number of columns than the header.');
+                    }
+
+                    // Empty cells use the column's default
+                    $data = array_filter(
+                        array_combine($header, $row),
+                        fn ($value) => trim((string) $value) !== '' && strtoupper(trim((string) $value)) !== 'NULL'
+                    );
+
+                    // A row from the downloaded file whose cheese is still here would only duplicate it
+                    if (isset($data['id']) && DB::table('cheese_products')
+                        ->where('id', $data['id'])
+                        ->where('name', $data['name'] ?? '')
+                        ->exists()) {
+                        $skipped++;
+                        continue;
+                    }
+
+                    unset($data['id']);
+                    DB::table('cheese_products')->insert($data);
+                    $imported++;
+                }
+            });
 
             fclose($handle);
 
-            return back()->with('success','Cheese Products imported successfully');
+            return back()->with(
+                'success',
+                $imported . ' cheese products imported successfully.'
+                    . ($skipped ? " {$skipped} skipped because they already exist." : '')
+            );
 
         } catch (\Exception $e) {
 

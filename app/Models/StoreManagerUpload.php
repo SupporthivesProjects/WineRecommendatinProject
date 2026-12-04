@@ -43,6 +43,28 @@ class StoreManagerUpload extends Model
     ];
 
 
+    /**
+     * A sale date as Y-m-d, or null when it is not a real date. Accepts 2026-07-11,
+     * and 11/07/2026 or 11-07-2026 (day first), which Excel often saves.
+     */
+    public static function parseSaleDate($value): ?string
+    {
+        $value = is_string($value) ? trim($value) : '';
+
+        if (preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/', $value, $m)) {
+            [$year, $month, $day] = [$m[1], $m[2], $m[3]];
+        } elseif (preg_match('#^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$#', $value, $m)) {
+            [$year, $month, $day] = [$m[3], $m[2], $m[1]];
+        } else {
+            return null;
+        }
+
+        return checkdate((int) $month, (int) $day, (int) $year)
+            ? sprintf('%04d-%02d-%02d', $year, $month, $day)
+            : null;
+    }
+
+    /** Adds this upload to the sales that analytics count. */
     public function syncToCheckoutItem()
     {
         \App\Models\CheckoutItem::create(

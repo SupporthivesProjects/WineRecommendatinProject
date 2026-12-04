@@ -56,9 +56,10 @@ class StoreAnalytics
 
     private static function collectData(Store $store, $range, ?array $sections, bool $strict): array
     {
-        $manager = $store->users()->where('role', 'store_manager')->orderBy('id')->first();
+        // Sales are stored against the store manager; a store can have more than one
+        $managerIds = $store->users()->where('role', 'store_manager')->pluck('id')->all();
         $loaders = array_merge(...array_values(array_intersect_key(
-            self::loaders($store->id, $manager?->id, $range),
+            self::loaders($store->id, $managerIds, $range),
             array_flip($sections ?? array_keys(self::FEATURE_KEYS))
         )) ?: [[]]);
 
@@ -67,8 +68,7 @@ class StoreAnalytics
         foreach ($loaders as $name => $loader) {
             $data[$name] = in_array($name, ['analyticsSummary', 'questionnaireStats', 'budgetStats']) ? [] : collect();
 
-            // Sales are stored against the store manager
-            if (!$manager) {
+            if (!$managerIds) {
                 continue;
             }
 
@@ -90,25 +90,25 @@ class StoreAnalytics
         return $data;
     }
 
-    private static function loaders(int $storeId, ?int $managerId, $range): array
+    private static function loaders(int $storeId, array $managerIds, $range): array
     {
         return [
             self::ADMIN => [
-                'analyticsSummary' => fn () => Sales::getStoreSummary($managerId, $range),
-                'topSellingWines' => fn () => Sales::getTopSellingWines($managerId, $range),
-                'revenueTrend' => fn () => Sales::getRevenueTrend($managerId, $range),
-                'wineTypeDistribution' => fn () => Sales::getWineTypeDistribution($managerId, $range),
-                'countryDistribution' => fn () => Sales::getCountryDistribution($managerId, $range),
+                'analyticsSummary' => fn () => Sales::getStoreSummary($managerIds, $range),
+                'topSellingWines' => fn () => Sales::getTopSellingWines($managerIds, $range),
+                'revenueTrend' => fn () => Sales::getRevenueTrend($managerIds, $range),
+                'wineTypeDistribution' => fn () => Sales::getWineTypeDistribution($managerIds, $range),
+                'countryDistribution' => fn () => Sales::getCountryDistribution($managerIds, $range),
             ],
             self::INVENTORY => [
-                'slowMovingWines' => fn () => Sales::getSlowMovingWines($managerId, $range),
-                'lowStockWines' => fn () => Sales::getLowStockWines($managerId),
-                'highStockLowMovement' => fn () => Sales::getHighStockLowMovement($managerId, $range),
-                'priceBandAnalytics' => fn () => Sales::getPriceBandAnalytics($managerId, $range),
-                'domesticImportedSplit' => fn () => Sales::getDomesticImportedSplit($managerId, $range),
-                'averageBottleValueTrend' => fn () => Sales::getAverageBottleValueTrend($managerId, $range),
-                'reorderAttentionList' => fn () => Sales::getReorderAttentionList($managerId, $range),
-                'promotionList' => fn () => Sales::getPromotionList($managerId, $range),
+                'slowMovingWines' => fn () => Sales::getSlowMovingWines($managerIds, $range),
+                'lowStockWines' => fn () => Sales::getLowStockWines($managerIds),
+                'highStockLowMovement' => fn () => Sales::getHighStockLowMovement($managerIds, $range),
+                'priceBandAnalytics' => fn () => Sales::getPriceBandAnalytics($managerIds, $range),
+                'domesticImportedSplit' => fn () => Sales::getDomesticImportedSplit($managerIds, $range),
+                'averageBottleValueTrend' => fn () => Sales::getAverageBottleValueTrend($managerIds, $range),
+                'reorderAttentionList' => fn () => Sales::getReorderAttentionList($managerIds, $range),
+                'promotionList' => fn () => Sales::getPromotionList($managerIds, $range),
             ],
             self::CUSTOMER => [
                 'questionnaireStats' => fn () => Preferences::getQuestionnaireStats($storeId, $range),

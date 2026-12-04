@@ -31,8 +31,9 @@ class TestimonialController extends Controller
 
         try {
             // Generate initials if name is provided, otherwise use 'GUEST'
-            $initials = $validated['name'] 
-                ? implode('', array_map(fn($n) => strtoupper($n[0]), explode(' ', $validated['name'])))
+            $words = preg_split('/\s+/u', trim($validated['name'] ?? ''), -1, PREG_SPLIT_NO_EMPTY);
+            $initials = $words
+                ? mb_substr(implode('', array_map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)), $words)), 0, 10)
                 : 'GUEST';
 
             // Handle image upload if present
@@ -48,7 +49,7 @@ class TestimonialController extends Controller
             $testimonial = Testimonial::create([
                 'name' => $validated['name'] ?? 'Anonymous',
                 'initials' => $initials,
-                'email' => $validated['email'],
+                'email' => $validated['email'] ?? null,
                 'testimonial' => $validated['testimonial'],
                 'rating' => $validated['rating'],
                 'position' => $validated['position'] ?? null,

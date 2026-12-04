@@ -225,12 +225,12 @@ class StoreController extends Controller
         $analytics = StoreAnalytics::load($store, $range);
 
         if ($storeManager) {
-            $apiUploads = StoreManagerUpload::where('store_manager_id', $storeManager->id)
+            $apiUploads = StoreManagerUpload::whereIn('store_manager_id', $store->users->where('role', 'store_manager')->pluck('id'))
                 ->where('type', 'API')
                 ->latest()
                 ->get();
 
-            $invoiceData = StoreManagerUpload::where('store_manager_id', $storeManager->id)
+            $invoiceData = StoreManagerUpload::whereIn('store_manager_id', $store->users->where('role', 'store_manager')->pluck('id'))
                 ->whereIn(DB::raw('LOWER(type)'), ['csv', 'manual'])
                 ->orderBy('created_at', 'desc')
                 ->get();

@@ -290,11 +290,7 @@ class StoreDashboardController extends Controller
         $user = Auth::user(); // logged-in user
         // return view('store-manager.uploads', compact('user'));
         
-        $canBulkUpload = $user->store
-            ->features()
-            ->where('key', 'bulk_upload_invoices')
-            ->wherePivot('enabled', 1)
-            ->exists();
+        $canBulkUpload = $this->canUploadSales($user);
 
         $records = StoreManagerUpload::where('store_manager_id', $user->id)
                 ->orderBy('created_at', 'desc')
@@ -379,65 +375,125 @@ class StoreDashboardController extends Controller
         return response()->streamDownload($callback, $filename);
     }
     
-    // Upload CSV
+    // Uploads and manual entries follow the store's "Bulk upload" switch
+    private function canUploadSales(User $user): bool
+    {
+        return (bool) $user->store
+            ?->features()
+            ->where('key', 'bulk_upload_invoices')
+            ->wherePivot('enabled', 1)
+            ->exists();
+    }
+
+    private function uploadsDisabled()
+    {
+        return redirect()->route('store-manager.uploads')
+            ->with('error', 'Uploads are switched off for this store.');
+    }
+
+    // Upload CSV: every row is checked first, then all rows are saved or none
     public function StoreManageruploadCSV(Request $request)
     {
-        $file = $request->file('csv_file');
-        $data = array_map('str_getcsv', file($file));
-
-        unset($data[0]); // Remove header row
-
         $user = Auth::user();
 
-        foreach ($data as $row) {
+        if (!$this->canUploadSales($user)) {
+            return $this->uploadsDisabled();
+        }
+
+        $request->validate(['csv_file' => 'required|file|mimes:csv,txt']);
+
+        $handle = fopen($request->file('csv_file')->getRealPath(), 'r');
+        fgetcsv($handle); // Header row
+
+        $uploads = [];
+        $errors = [];
+        $line = 1;
+
+        while (($row = fgetcsv($handle)) !== false) {
+            $line++;
 
             if (empty($row[3])) {
                 continue;
             }
 
-            StoreManagerUpload::create([
+            $row = array_map(fn ($value) => trim((string) $value), $row) + array_fill(0, 16, '');
+            $price = str_replace(',', '', $row[7]);
+            $date = $row[15] === '' ? Carbon::today()->format('Y-m-d') : StoreManagerUpload::parseSaleDate($row[15]);
+            $times = [];
+
+            if ($price !== '' && !is_numeric($price)) {
+                $errors[] = "Row {$line}: the price \"{$row[7]}\" is not a number.";
+            }
+
+            foreach ([10 => 'qty', 11 => 'stock'] as $column => $label) {
+                if ($row[$column] !== '' && !is_numeric($row[$column])) {
+                    $errors[] = "Row {$line}: the {$label} \"{$row[$column]}\" is not a number.";
+                }
+            }
+
+            if (!$date) {
+                $errors[] = "Row {$line}: the date \"{$row[15]}\" is not valid. Use 2026-07-11 or 11/07/2026.";
+            }
+
+            // Format: 15/06/2026, 04:27 PM
+            foreach ([13, 14] as $column) {
+                try {
+                    $times[$column] = $row[$column] === '' ? null : Carbon::createFromFormat('d/m/Y, h:i A', $row[$column]);
+                } catch (\Exception $e) {
+                    $errors[] = "Row {$line}: \"{$row[$column]}\" is not valid. Use 15/06/2026, 04:27 PM.";
+                }
+            }
+
+            if ($errors) {
+                continue;
+            }
+
+            $uploads[] = [
 
                 'store_manager_name' => $user->first_name . ' ' . $user->last_name,
                 'store_manager_id'   => $user->id,
 
-                'invoice_no'         => $row[0] ?? null,
-                'customer_name'      => $row[1] ?? null,
-                'customer_mobile'    => $row[2] ?? null,
+                'invoice_no'         => $row[0],
+                'customer_name'      => $row[1],
+                'customer_mobile'    => $row[2],
 
-                'product_name'       => $row[3] ?? null,
-                'product_id'         => $row[4] ?? null,
+                'product_name'       => $row[3],
+                'product_id'         => $row[4],
 
-                'product_category'   => $row[5] ?? null,
-                'product_sub_category' => $row[6] ?? null,
+                'product_category'   => $row[5],
+                'product_sub_category' => $row[6],
 
-                'product_price'      => $row[7] ?? null,
+                'product_price'      => $price === '' ? 0 : $price,
 
-                'size'               => $row[8] ?? null,
-                'packsize'           => $row[9] ?? null,
+                'size'               => $row[8],
+                'packsize'           => $row[9],
 
-                'qty'                => !empty($row[10]) ? $row[10] : null,
-                'stock'              => !empty($row[11]) ? $row[11] : null,
+                'qty'                => $row[10] ?: null,
+                'stock'              => $row[11] ?: null,
 
-                'location'           => $row[12] ?? null,
+                'location'           => $row[12],
 
-                // Format: 15/06/2026, 04:27 PM
-                'product_created_time' => !empty($row[13])
-                    ? Carbon::createFromFormat('d/m/Y, h:i A', trim($row[13]))
-                    : null,
+                'product_created_time'  => $times[13],
+                'product_modified_time' => $times[14],
 
-                // Format: 15/06/2026, 04:27 PM
-                'product_modified_time' => !empty($row[14])
-                    ? Carbon::createFromFormat('d/m/Y, h:i A', trim($row[14]))
-                    : null,
-
-                // Format: 2026-06-15
-                'date' => !empty($row[15])
-                    ? Carbon::createFromFormat('Y-m-d', trim($row[15]))->format('Y-m-d')
-                    : Carbon::today()->format('Y-m-d'),
+                'date' => $date,
 
                 'type' => 'CSV',
-            ]);
+            ];
         }
+
+        fclose($handle);
+
+        if ($errors) {
+            return redirect()->route('store-manager.uploads')
+                ->with('error', 'Nothing was uploaded. ' . implode(' ', array_slice($errors, 0, 5)));
+        }
+
+        DB::transaction(function () use ($uploads) {
+            foreach ($uploads as $upload) {
+                StoreManagerUpload::create($upload)->syncToCheckoutItem();
+            }
+        });
 
         return redirect()
             ->route('store-manager.uploads')
@@ -453,14 +509,27 @@ class StoreDashboardController extends Controller
 
         $user = Auth::user();
 
+        if (!$this->canUploadSales($user)) {
+            return $this->uploadsDisabled();
+        }
+
+        $request->validate([
+            'invoice_no' => ['required', 'string', 'max:255'],
+            'product_name' => ['required', 'string', 'max:255'],
+            'product_price' => ['required', 'numeric', 'min:0'],
+            'qty' => ['nullable', 'integer', 'min:0'],
+            'stock' => ['nullable', 'integer', 'min:0'],
+            'date' => ['nullable', 'date'],
+        ]);
+
         $upload = StoreManagerUpload::create([
 
             'store_manager_name' => $user->first_name . ' ' . $user->last_name,
             'store_manager_id'   => $user->id,
         
             'invoice_no'         => $request->invoice_no,
-            'customer_name'      => $request->customer_name,
-            'customer_mobile'    => $request->customer_mobile,
+            'customer_name'      => $request->customer_name ?? '',
+            'customer_mobile'    => $request->customer_mobile ?? '',
         
             'product_name'       => $request->product_name,
             'product_id'         => $request->product_id,
@@ -483,7 +552,7 @@ class StoreDashboardController extends Controller
         
             'type' => 'manual',
         
-            'date' => Carbon::today()
+            'date' => $request->date ? Carbon::parse($request->date) : Carbon::today()
         ]);
 
         $upload->syncToCheckoutItem();
@@ -528,18 +597,18 @@ class StoreDashboardController extends Controller
 
         $record->update([
 
-            'invoice_no' => $request->invoice_no,
+            'invoice_no' => $request->invoice_no ?? '',
         
-            'customer_name' => $request->customer_name,
-            'customer_mobile' => $request->customer_mobile,
+            'customer_name' => $request->customer_name ?? '',
+            'customer_mobile' => $request->customer_mobile ?? '',
         
-            'product_name' => $request->product_name,
+            'product_name' => $request->product_name ?? $record->product_name,
             'product_id' => $request->product_id,
         
             'product_category' => $request->product_category,
             'product_sub_category' => $request->product_sub_category,
         
-            'product_price' => $request->product_price,
+            'product_price' => $request->product_price ?? $record->product_price,
         
             'size' => $request->size,
             'packsize' => $request->packsize,
@@ -553,21 +622,16 @@ class StoreDashboardController extends Controller
             'product_modified_time' => $request->product_modified_time,
         ]);
 
-        CheckoutItem::where(
-            'store_manager_upload_id',
-            $record->id
-        )->update([
-        
-            'product_name' => $request->product_name,
-        
-            'price' => $request->product_price,
-        
-            'quantity' => $request->qty ?: 1,
-        
-            'created_at' => $request->date
-                ? \Carbon\Carbon::parse($request->date)
-                : now(),
-        ]);
+        if ($request->date) {
+            $record->update(['date' => Carbon::parse($request->date)]);
+        }
+
+        // The sale keeps its date unless a new one was chosen
+        CheckoutItem::where('store_manager_upload_id', $record->id)->update([
+            'product_name' => $record->product_name,
+            'price' => $record->product_price,
+            'quantity' => $record->qty ?: 1,
+        ] + ($request->date ? ['created_at' => Carbon::parse($request->date)] : []));
 
         return response()->json(['success' => true]);
     }

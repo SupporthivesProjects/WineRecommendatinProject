@@ -249,7 +249,8 @@ class PersistentLoginTest extends TestCase
 
     public function test_role_based_access_is_preserved_after_restore(): void
     {
-        foreach (['admin' => true, 'sub_admin' => true, 'user' => false] as $role => $allowed) {
+        // A sub-admin only opens pages they have a permission for (see AccessRulesTest); the probe is not one
+        foreach (['admin' => 200, 'sub_admin' => 403, 'user' => 302] as $role => $status) {
             $user = $this->makeUser($role);
             $this->freshBrowser();
             $cookies = $this->persistentCookies($this->login($user));
@@ -258,7 +259,10 @@ class PersistentLoginTest extends TestCase
             $this->freshBrowser();
             $response = $this->withCookies($cookies)->get(self::ADMIN_PROBE);
 
-            $allowed ? $response->assertOk() : $response->assertRedirect(route('home'));
+            $response->assertStatus($status);
+            if ($status === 302) {
+                $response->assertRedirect(route('home'));
+            }
             $this->travelBack();
         }
     }

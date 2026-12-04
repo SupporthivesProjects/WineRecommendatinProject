@@ -146,6 +146,11 @@ class UserController extends Controller
     {
         $store = Auth::user()->store;
 
+        // No store, or it was deleted
+        if (!$store) {
+            return redirect()->route('dashboard');
+        }
+
         // Fetch featured store_products for this store (with product_id as key)
         $featuredStoreProducts = DB::table('store_products')
             ->where('store_id', $store->id)
@@ -200,6 +205,11 @@ class UserController extends Controller
     {
 
         $store = Auth::user()->store;
+
+        // No store, or it was deleted
+        if (!$store) {
+            return redirect()->route('dashboard');
+        }
 
         $storeProducts = DB::table('store_products')
             ->where('store_id', $store->id)
@@ -327,13 +337,16 @@ class UserController extends Controller
         session(['submission_id' => $submissionId]);
 
         // Get the matching products from the session
-        $products = session('matching_products', []);
+        $products = session('matching_products');
+
+        // The matches live in the session, so a new login no longer has them
+        if (!$products instanceof Collection) {
+            return redirect()->route('user.dashboard');
+        }
+
         $cart = session('cart', []);
 
         return view('user.matchedproducts', compact('products', 'cart'));
-
-        // Pass the products to the view
-        return view('user.matchedproducts', compact('products'));
     }
 
 
@@ -1417,10 +1430,6 @@ class UserController extends Controller
     public function addToCart(Request $request)
     {
         $productId = $request->input('product_id');
-        $productName = $request->input('product_name');
-        // A wine with no price in this store (shown as NA) goes into the cart at 0
-        $productPrice = is_numeric($request->input('product_price')) ? (float) $request->input('product_price') : 0;
-
         // ✅ Fetch product from DB
         $product = Product::find($productId);
 
@@ -1431,6 +1440,11 @@ class UserController extends Controller
                 'message' => 'This product is not available.',
             ], 404);
         }
+
+        // Name and price come from the database, never from the browser.
+        // A wine with no price in this store (shown as NA) goes into the cart at 0
+        $productName = $product->wine_name;
+        $productPrice = (float) ($product->getDisplayPrice() ?? 0);
 
         // Same 1-10 range as the cart page
         $quantity = max(1, min(10, (int) ($request->quantity ?? 1)));

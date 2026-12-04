@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\SubAdminAccess;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,8 +19,20 @@ class AdminMiddleware
     {
         $user = Auth::user();
 
-        if (Auth::check() && ($user->role === 'admin' || $user->role === 'sub_admin')) {
+        if ($user && $user->role === 'admin') {
             return $next($request);
+        }
+
+        if ($user && $user->role === 'sub_admin') {
+            if (SubAdminAccess::allows($user, $request)) {
+                return $next($request);
+            }
+
+            // Login always opens the dashboard: go to their first allowed page instead
+            $startRoute = $request->is('admin/dashboard') ? SubAdminAccess::startRoute($user) : null;
+            abort_unless($startRoute, 403, 'You do not have permission to access this page.');
+
+            return redirect()->route($startRoute);
         }
 
         return redirect()->route('home')->with('error', 'You do not have permission to access this page.');
