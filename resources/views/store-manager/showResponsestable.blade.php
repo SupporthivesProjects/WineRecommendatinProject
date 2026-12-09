@@ -24,12 +24,20 @@
                     </ol>
                 </div>
                 <div class="d-flex">
-                <a href="#" class="btn btn-wave btn-secondary my-2 btn-icon-text ms-2">
+                <a href="{{ $backUrl ?? '#' }}" class="btn btn-wave btn-secondary my-2 btn-icon-text ms-2">
                     <i class="fe fe-arrow-left me-2"></i>Back
                 </a>
                 </div>
             </div>
             <!-- End::page-header -->
+
+            @if (session('error'))
+                <div class="alert alert-danger">{{ session('error') }}</div>
+            @endif
+
+            @isset($scopeLabel)
+                <p class="mb-3"><strong>Showing responses for:</strong> {{ $scopeLabel }}</p>
+            @endisset
 
             <!-- Start::row -->
             <div class="row">
@@ -54,7 +62,7 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        @forelse($submissions as $submission)
+                                        @foreach($submissions as $submission)
                                             <tr>
                                                 <td>{{ $loop->iteration }}</td>
                                                 <td>{{ $submission->cust_name }}</td>
@@ -66,14 +74,10 @@
 
                                                 <td>{{ \Carbon\Carbon::parse($submission->created_at)->format('d M Y, h:i A') }}</td>
                                                 <td>
-                                                    <a href="{{ route('store-manager.questionnaire.responses.show', $submission->submission_id) }}" class="btn btn-sm btn-primary">View</a>
+                                                    <a href="{{ route($showRouteName ?? 'store-manager.questionnaire.responses.show', $submission->submission_id) }}" class="btn btn-sm btn-primary">View</a>
                                                 </td>
                                             </tr>
-                                        @empty
-                                            <tr>
-                                                <td colspan="6" class="text-center">No submissions found.</td>
-                                            </tr>
-                                        @endforelse
+                                        @endforeach
                                     </tbody>
                                 </table>
                             </div>

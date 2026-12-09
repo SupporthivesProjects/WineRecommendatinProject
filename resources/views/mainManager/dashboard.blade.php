@@ -291,6 +291,31 @@
                             </div>
                         </div><!-- col end -->
 
+                        <!-- Questionnaire usage: all stores, or the selected store -->
+                        <div class="col-sm-12 col-lg-12 col-xl-12">
+                            <div class="card custom-card overflow-hidden">
+                                <div class="card-header border-bottom-0 d-flex justify-content-between">
+                                    <div>
+                                        <label class="card-title">Questionnaire</label>
+                                        <span class="d-block fs-12 mb-0 text-muted">
+                                            Number of times the Questionnaire was used in last 7 days
+                                            ({{ $selectedStoreId ? (trim(optional($managerStores->firstWhere('id', (int) $selectedStoreId))->store_name) ?: 'Unnamed Store') : 'All Stores' }})
+                                        </span>
+                                    </div>
+
+                                    <div>
+                                        <a href="{{ route('main-manager.questionnaire.responses', $selectedStoreId ? ['store_id' => $selectedStoreId] : []) }}"
+                                        class="btn btn-sm btn-outline-primary">
+                                            View all responses
+                                        </a>
+                                    </div>
+                                </div>
+                                <div class="card-body">
+                                    <div id="questionnaireUsageChart"></div>
+                                </div>
+                            </div>
+                        </div><!-- col end -->
+
                         <div class="col-sm-12 col-lg-12 col-xl-12">
                             <div class="card custom-card overflow-hidden">
                                 <div class="card-header border-bottom-0 d-flex justify-content-between align-items-start">
@@ -487,6 +512,48 @@
             document.getElementById('sales-last-7-days'),
             salesChartConfig
         );
+    </script>
+
+    <!-- Questionnaire usage (same chart as the store manager dashboard) -->
+    <script>
+        (function () {
+            var usageDates = @json($questionnaireDates);
+            var seriesData = @json($questionnaireGraphData);
+
+            var maxValue = Math.max(0, ...seriesData.flatMap(series => series.data));
+            var roundedMax = Math.max(5, Math.ceil(maxValue / 5) * 5);
+
+            var options = {
+                series: seriesData,
+                chart: {
+                    height: 320,
+                    type: 'line',
+                    zoom: { enabled: false },
+                    toolbar: { show: false },
+                    dropShadow: { enabled: true, top: 5, left: 0, blur: 3, color: '#000', opacity: 0.1 }
+                },
+                dataLabels: { enabled: false },
+                legend: { position: 'top', horizontalAlign: 'center', offsetX: -15, fontWeight: 'bold' },
+                stroke: { curve: 'smooth', width: 3, dashArray: [0] },
+                grid: { borderColor: '#f2f6f7' },
+                colors: ['#E53935', '#1565C0', '#000000', '#2E7D32', '#8E24AA', '#00838F', '#6D4C41', '#D81B60'],
+                yaxis: {
+                    min: 0,
+                    max: roundedMax,
+                    tickAmount: roundedMax / 5,
+                    labels: { formatter: function (value) { return Math.round(value); } }
+                },
+                xaxis: {
+                    type: 'category',
+                    categories: usageDates,
+                    axisBorder: { show: false },
+                    axisTicks: { show: true, borderType: 'solid', width: 6 },
+                    labels: { rotate: -45 }
+                }
+            };
+
+            new ApexCharts(document.querySelector('#questionnaireUsageChart'), options).render();
+        })();
     </script>
 
    <!-- Total Sales Chart Bar Chart: Total Sales Amount in Last 7 Days -->

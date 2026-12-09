@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Store;
 use App\Models\Product;
 use App\Exports\AnalyticsExport;
+use App\Services\QuestionnaireUsageReport;
 use App\Services\StoreAnalytics;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Hash;
@@ -221,6 +222,11 @@ class MainManagerController extends Controller
         // Dropdown Options: Store list
         $managerStores = Store::forParent($managerId)->get();
 
+        // Questionnaire usage (last 7 days): all stores, or the selected store
+        $questionnaireUsage = QuestionnaireUsageReport::lastSevenDays(
+            collect($filteredStoreIds)->map(fn ($id) => (int) $id)->all()
+        );
+
         return view('mainManager.dashboard', [
             'managerId' => $managerId,
             'storeCount' => $storeCount,
@@ -237,6 +243,8 @@ class MainManagerController extends Controller
             'amountData' => array_values($dailyAmounts),
             'managerStores' => $managerStores,
             'selectedStoreId' => $selectedStoreId,
+            'questionnaireDates' => $questionnaireUsage['dates'],
+            'questionnaireGraphData' => $questionnaireUsage['graphData'],
         ]);
     }
 
@@ -323,6 +331,49 @@ class MainManagerController extends Controller
             'featuredProducts' => $featuredProducts,
             'salesData' => $salesData,
             'storeManagers' => $storeManagers,
+        ]);
+    }
+
+    /**
+     * Questionnaire responses of all this main manager's stores, or of one
+     * selected store (the same choice as on the dashboard).
+     */
+    public function questionnaireResponses(Request $request)
+    {
+        $managerStores = Store::forParent(Auth::id())->orderBy('store_name')->get();
+        $selectedStore = null;
+
+        if ($request->filled('store_id')) {
+            $selectedStore = $managerStores->firstWhere('id', (int) $request->input('store_id'));
+
+            if (!$selectedStore) {
+                return redirect()->route('main-manager.questionnaire.responses')->with('error', 'Invalid store selected.');
+            }
+        }
+
+        $storeIds = $selectedStore ? [$selectedStore->id] : $managerStores->pluck('id')->all();
+
+        return view('store-manager.showResponsestable', [
+            'submissions' => QuestionnaireUsageReport::submissions($storeIds),
+            'showRouteName' => 'main-manager.questionnaire.responses.show',
+            'backUrl' => route('main-manager.dashboard', $selectedStore ? ['store_id' => $selectedStore->id] : []),
+            'scopeLabel' => $selectedStore
+                ? (trim($selectedStore->store_name) ?: 'Unnamed Store')
+                : 'All Stores',
+        ]);
+    }
+
+    /** One questionnaire response, only if it belongs to one of this main manager's stores. */
+    public function questionnaireResponse($submissionId)
+    {
+        $submission = QuestionnaireUsageReport::submission(
+            $submissionId,
+            Store::forParent(Auth::id())->pluck('id')->all()
+        );
+        abort_if(!$submission, 404);
+
+        return view('store-manager.showIndividualResponses', $submission + [
+            'backUrl' => route('main-manager.questionnaire.responses'),
         ]);
     }
 

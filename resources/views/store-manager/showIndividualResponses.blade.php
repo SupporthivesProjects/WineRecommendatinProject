@@ -32,7 +32,7 @@
                     </ol>
                 </div>
                 <div class="d-flex">
-                <a href="#" class="btn btn-wave btn-secondary my-2 btn-icon-text ms-2">
+                <a href="{{ $backUrl ?? '#' }}" class="btn btn-wave btn-secondary my-2 btn-icon-text ms-2">
                     <i class="fe fe-arrow-left me-2"></i>Back
                 </a>
                 </div>

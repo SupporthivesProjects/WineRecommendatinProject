@@ -523,6 +523,8 @@ Route::middleware(['auth', 'main.manager'])->group(function () {
     Route::get('/main-manager/analytics', [MainManagerController::class, 'MainManagerAnalytics'])->name('main-manager.analytics');
     Route::get('/main-manager/analytics/{storeId}/export', [MainManagerController::class, 'exportAnalytics'])->whereNumber('storeId')->name('main-manager.analytics.export');
     Route::get('/manager/store-details/{storeId}', [MainManagerController::class, 'getStoreDetails'])->name('manager.store.details');
+    Route::get('/main-manager/questionnaire/responses', [MainManagerController::class, 'questionnaireResponses'])->name('main-manager.questionnaire.responses');
+    Route::get('/main-manager/questionnaire/responses/{submission_id}', [MainManagerController::class, 'questionnaireResponse'])->name('main-manager.questionnaire.responses.show');
 });
 
 // Cart routes
