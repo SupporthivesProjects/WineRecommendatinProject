@@ -111,20 +111,27 @@ class MainManagerController extends Controller
             }
         }
 
-        // Get date range from request or set defaults
-        $startDate = $request->input('start_date')
-            ? Carbon::parse($request->input('start_date'))->startOfDay()
-            : Carbon::now()->subDays(7)->startOfDay();
+        // Date range for the sales cards and charts: the From/To filter, or the last 7 days.
+        // A date that is not a real date is ignored instead of breaking the page.
+        $parseDate = function ($value) {
+            try {
+                return $value ? Carbon::createFromFormat('Y-m-d', $value) : null;
+            } catch (\Throwable $e) {
+                return null;
+            }
+        };
 
-        $endDate = $request->input('end_date')
-            ? Carbon::parse($request->input('end_date'))->endOfDay()
-            : Carbon::now()->endOfDay();
+        $endDate = ($parseDate($request->input('end_date')) ?? Carbon::now())->endOfDay();
+        $startDate = ($parseDate($request->input('start_date')) ?? $endDate->copy()->subDays(6))->startOfDay();
 
         // Ensure start date is not after end date
         if ($startDate->gt($endDate)) {
-            $temp = $startDate;
-            $startDate = $endDate;
-            $endDate = $temp;
+            [$startDate, $endDate] = [$endDate->copy()->startOfDay(), $startDate->copy()->endOfDay()];
+        }
+
+        // Keep the daily charts readable: at most one year
+        if ($startDate->diffInDays($endDate) > 366) {
+            $startDate = $endDate->copy()->subDays(365)->startOfDay();
         }
 
         // 3. Store users
@@ -189,27 +196,21 @@ class MainManagerController extends Controller
         $countryLabels = array_keys($countryCounts);
         $countryData = array_values($countryCounts);
 
-        // Quantity by Date (Last 7 Days)
-        $checkoutsLast7Days = DB::table('cart_checkouts')
-            ->whereIn('store_manager_id', $storeUserIds)
-            ->where('created_at', '>=', Carbon::now()->subDays(6)->startOfDay())
-            ->get(['products', 'created_at']);
-
+        // Bottles sold and revenue per day, for the selected date range
         $dailyQuantities = [];
         $dailyAmounts = [];
 
-        for ($i = 0; $i < 7; $i++) {
-            $date = Carbon::now()->subDays(6 - $i)->format('Y-m-d');
-            $dailyQuantities[$date] = 0;
-            $dailyAmounts[$date] = 0;
+        for ($day = $startDate->copy(); $day->lte($endDate); $day->addDay()) {
+            $dailyQuantities[$day->format('Y-m-d')] = 0;
+            $dailyAmounts[$day->format('Y-m-d')] = 0;
         }
 
-        foreach ($checkoutsLast7Days as $checkout) {
+        foreach ($cartCheckouts as $checkout) {
             $date = Carbon::parse($checkout->created_at)->format('Y-m-d');
             $decodedOnce = json_decode($checkout->products, true);
             $products = is_string($decodedOnce) ? json_decode($decodedOnce, true) : $decodedOnce;
 
-            if (is_array($products)) {
+            if (is_array($products) && isset($dailyQuantities[$date])) {
                 foreach ($products as $product) {
                     $qty = isset($product['quantity']) ? (int)$product['quantity'] : 0;
                     $price = isset($product['retail_price']) ? (float)$product['retail_price'] : 0;
@@ -243,6 +244,10 @@ class MainManagerController extends Controller
             'amountData' => array_values($dailyAmounts),
             'managerStores' => $managerStores,
             'selectedStoreId' => $selectedStoreId,
+            'defaultStartDate' => $startDate->format('Y-m-d'),
+            'defaultEndDate' => $endDate->format('Y-m-d'),
+            'displayStartDate' => $startDate->format('d M Y'),
+            'displayEndDate' => $endDate->format('d M Y'),
             'questionnaireDates' => $questionnaireUsage['dates'],
             'questionnaireGraphData' => $questionnaireUsage['graphData'],
         ]);

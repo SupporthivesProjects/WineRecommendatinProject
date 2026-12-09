@@ -248,7 +248,7 @@
                                 <div class="card-header border-bottom-0 d-flex justify-content-between align-items-start">
                                     <div>
                                         <label class="card-title mb-1">Quantity Sold</label>
-                                        <span class="d-block fs-12 mb-0 text-muted">Number of times the Questionnaire was used in last 7 days</span>
+                                        <span class="d-block fs-12 mb-0 text-muted">Bottles sold per day</span>
                                     </div>
                                     
                                     <!-- Compact Date Filter for Quantity Chart -->
@@ -260,12 +260,12 @@
                                             <div class="d-flex align-items-center">
                                                 <label class="filter-label me-1">From:</label>
                                                 <input type="date" class="form-control form-control-xs" name="start_date" 
-                                                       value="{{ request('start_date', $defaultStartDate ?? '') }}">
+                                                       value="{{ $defaultStartDate }}">
                                             </div>
                                             <div class="d-flex align-items-center">
                                                 <label class="filter-label me-1 ms-2">To:</label>
                                                 <input type="date" class="form-control form-control-xs" name="end_date" 
-                                                       value="{{ request('end_date', $defaultEndDate ?? '') }}">
+                                                       value="{{ $defaultEndDate }}">
                                             </div>
                                             <button type="submit" class="btn btn-primary btn-xs ms-2" title="Apply Filter">
                                                 <i class="fe fe-filter" style="font-size: 10px;"></i>
@@ -284,8 +284,8 @@
                                             Showing data from {{ $displayStartDate ?? 'N/A' }} to {{ $displayEndDate ?? 'N/A' }}
                                         </small>
                                     </div>
-                                    <div id="project">
-                                       
+                                    <div>
+                                        <canvas id="sales-last-7-days"></canvas>
                                     </div>
                                 </div>
                             </div>
@@ -321,7 +321,7 @@
                                 <div class="card-header border-bottom-0 d-flex justify-content-between align-items-start">
                                     <div>
                                         <label class="card-title mb-1">Total Sales</label>
-                                        <span class="d-block fs-12 mb-0 text-muted">Revenue in last 7 days</span>
+                                        <span class="d-block fs-12 mb-0 text-muted">Revenue per day</span>
                                     </div>
                                     
                                     <!-- View all responses button and compact filter -->
@@ -335,12 +335,12 @@
                                                 <div class="d-flex align-items-center">
                                                     <label class="filter-label me-1">From:</label>
                                                     <input type="date" class="form-control form-control-xs" name="start_date" 
-                                                           value="{{ request('start_date', $defaultStartDate ?? '') }}">
+                                                           value="{{ $defaultStartDate }}">
                                                 </div>
                                                 <div class="d-flex align-items-center">
                                                     <label class="filter-label me-1 ms-2">To:</label>
                                                     <input type="date" class="form-control form-control-xs" name="end_date" 
-                                                           value="{{ request('end_date', $defaultEndDate ?? '') }}">
+                                                           value="{{ $defaultEndDate }}">
                                                 </div>
                                                 <button type="submit" class="btn btn-primary btn-xs ms-2" title="Apply Filter">
                                                     <i class="fe fe-filter" style="font-size: 10px;"></i>
@@ -359,7 +359,7 @@
                                             Showing revenue from {{ $displayStartDate ?? 'N/A' }} to {{ $displayEndDate ?? 'N/A' }}
                                         </small>
                                     </div>
-                                    <div id="project">
+                                    <div>
                                     <canvas id="sales-amount-7-days"></canvas>
                                     </div>
                                 </div>
@@ -487,7 +487,7 @@
             data: {
                 labels: salesLabels,
                 datasets: [{
-                    label: 'Quantity Sold (Last 7 Days)',
+                    label: 'Bottles Sold',
                     data: salesData,
                     backgroundColor: 'rgba(98, 89, 202, 0.6)',
                     borderColor: 'rgb(98, 89, 202)',
@@ -566,7 +566,7 @@
             data: {
                 labels: amountLabels,
                 datasets: [{
-                    label: 'Total Sales Amount (Last 7 Days)',
+                    label: 'Revenue',
                     data: amountData,
                     backgroundColor: 'rgba(241, 56, 139, 0.6)',
                     borderColor: 'rgb(241, 56, 139)',
