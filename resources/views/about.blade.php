@@ -8,8 +8,8 @@
     <meta charset="UTF-8">
     <meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=0'>
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <title>About – TechSomm</title>
-    <meta name="Description" content="Bootstrap Responsive Admin Web Dashboard HTML5 Template">
+    <title>About TechSomm – The Smart Wine Recommender</title>
+    @include('partials.seo', ['seoTitle' => 'About TechSomm – The Smart Wine Recommender', 'seoDescription' => 'Meet TechSomm, the digital sommelier that makes wine recommendation simple. Learn how our wine recommender helps you find the right bottle every time.'])
     <meta name="Author" content="Spruko Technologies Private Limited">
 
     <!-- Favicon -->

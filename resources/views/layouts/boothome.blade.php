@@ -8,24 +8,10 @@
     <meta charset="UTF-8">
     <meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=0'>
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <title> Wine Recommender</title>
-    <meta name="Description" content="Bootstrap Responsive Admin Web Dashboard HTML5 Template">
+    <title>TechSomm – Wine Recommendation & Wine Recommender</title>
     <meta name="Author" content="Spruko Technologies Private Limited">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-
-    <meta property="og:title" content="TechSomm">
-    <meta property="og:description" content="Your digital sommelier for effortless wine discovery and perfect pairings.">
-    <meta property="og:image" content="https://app.wine.supporthives.com/assets/images/links/share_preview.jpg">
-    <meta property="og:url" content="https://app.wine.supporthives.com/">
-    <meta property="og:type" content="website">
-
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="TechSomm">
-    <meta name="twitter:description" content="Your digital sommelier for effortless wine discovery and perfect pairings.">
-    <meta name="twitter:image" content="https://app.wine.supporthives.com/assets/images/links/share_preview.jpg">
+    @include('partials.seo', ['seoTitle' => 'TechSomm – Wine Recommendation & Wine Recommender', 'seoDescription' => 'TechSomm is your digital sommelier. Get personalised wine recommendations in seconds, browse wines and find perfect food pairings with our smart wine recommender.'])
 
 
 

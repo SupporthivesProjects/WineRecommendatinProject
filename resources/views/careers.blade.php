@@ -9,7 +9,7 @@
     <meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=0'>
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <title>Careers – TechSomm</title>
-    <meta name="Description" content="Bootstrap Responsive Admin Web Dashboard HTML5 Template">
+    @include('partials.seo', ['seoTitle' => 'Careers – TechSomm', 'seoDescription' => 'Join TechSomm and help build the smart wine recommender that makes wine recommendation simple for everyone.'])
     <meta name="Author" content="Spruko Technologies Private Limited">
 
     <!-- Favicon -->

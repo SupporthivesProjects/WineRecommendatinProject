@@ -56,6 +56,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Live domain used for SEO canonical and share links (staging points here too).
+    'canonical_url' => env('CANONICAL_URL', 'https://techsomm.in'),
+
     'asset_url' => env('ASSET_URL', '/'),
 
     /*

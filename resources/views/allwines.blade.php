@@ -8,8 +8,8 @@
     <meta charset="UTF-8">
     <meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=0'>
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <title>Browse Wines – TechSomm</title>
-    <meta name="Description" content="Bootstrap Responsive Admin Web Dashboard HTML5 Template">
+    <title>Browse Wines – Wine Recommendations | TechSomm</title>
+    @include('partials.seo', ['seoTitle' => 'Browse Wines – Wine Recommendations | TechSomm', 'seoDescription' => 'Browse our wine collection by type, country, winery and vintage. Get personalised wine recommendations from TechSomm, the smart wine recommender.'])
     <meta name="Author" content="Spruko Technologies Private Limited">
     <!-- Favicon -->
     <link rel="icon" href="{{ asset('images/wine_store_favicon.ico') }}" type="image/x-icon">
