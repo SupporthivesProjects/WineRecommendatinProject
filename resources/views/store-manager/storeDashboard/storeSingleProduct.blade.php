@@ -52,26 +52,7 @@
                                 <div class="mt-4 mb-4">
                                 <h4 class="mt-1 mb-3">{{ $product->wine_name }}</h4>
                                     <h5>
-                                        @php
-                                            $icons = [
-                                                'red' => '<i class="fas fa-wine-glass text-danger" title="Red Wine"></i>',
-                                                'white' => '<i class="fas fa-wine-glass text-warning" title="White Wine"></i>',
-                                                'sparkling' => '<i class="fas fa-champagne-glasses text-info" title="Sparkling Wine"></i>',
-                                                'still' => '<i class="fas fa-tint text-primary" title="Still Wine"></i>',
-                                            ];
-
-                                            $textClasses = [
-                                                'red' => 'text-danger',
-                                                'white' => 'text-warning',
-                                                'sparkling' => 'text-info',
-                                                'still' => 'text-primary',
-                                            ];
-
-                                            $type = $product->type ?? 'unknown';
-                                        @endphp
-
-                                        {!! $icons[$type] ?? '<i class="fas fa-question-circle"></i>' !!}
-                                        <span class="{{ $textClasses[$type] ?? 'text-muted' }}">{{ ucfirst($type) }} Wine</span>
+                                        @include('partials.wine-type', ['type' => $product->type, 'bold' => false])
                                     </h5>
                                     <h5>
                                         <span class="text-black">Method : {{ ucfirst($product->Method) }} </span>

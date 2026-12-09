@@ -258,26 +258,7 @@
                                                             </a>
                                                         </td>
                                                         <td class="align-middle">
-                                                                @php
-                                                                    $icons = [
-                                                                        'red' => '<i class="fas fa-wine-glass text-danger" title="Red Wine"></i>',
-                                                                        'white' => '<i class="fas fa-wine-glass text-warning" title="White Wine"></i>',
-                                                                        'sparkling' => '<i class="fas fa-champagne-glasses text-info" title="Sparkling Wine"></i>',
-                                                                        'still' => '<i class="fas fa-tint text-primary" title="Still Wine"></i>',
-                                                                    ];
-
-                                                                    $textClasses = [
-                                                                        'red' => 'text-danger',
-                                                                        'white' => 'text-warning',
-                                                                        'sparkling' => 'text-info',
-                                                                        'still' => 'text-primary',
-                                                                    ];
-
-                                                                    $type = $product->type ?? 'unknown';
-                                                                @endphp
-
-                                                                {!! $icons[$type] ?? '<i class="fas fa-question-circle"></i>' !!}
-                                                                <span class="{{ $textClasses[$type] ?? 'text-muted' }}"><b>{{ ucfirst($type) }} Wine</b></span>
+                                                                @include('partials.wine-type', ['type' => $product->type, 'bold' => true])
                                                         </td>
                                                         <td class="align-middle">{{ $product->winery }}</td>
                                                         <td class="align-middle">{{ \App\Models\Product::formatPrice($product->getDisplayPrice(), '₹ ') }}</td>
